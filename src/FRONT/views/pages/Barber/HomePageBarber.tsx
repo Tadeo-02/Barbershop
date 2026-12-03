@@ -94,6 +94,11 @@ const Home = () => {
     navigate("/Barber/availability");
   };
 
+  // CUU2.3 - acceso al retiro de pedidos
+  const handleRetiroPedidos = () => {
+    navigate("/Barber/Orders");
+  };
+
   const barberBranch =
     nextTurno?.usuarios_turnos_codBarberoTousuarios?.sucursales;
   const client = nextTurno?.usuarios_turnos_codClienteTousuarios;
@@ -173,6 +178,9 @@ const Home = () => {
         </button>
         <button className={styles.optionButton} onClick={handleMisAusencias}>
           Registrar Ausencia
+        </button>
+        <button className={styles.optionButton} onClick={handleRetiroPedidos}>
+          Retiro de pedidos
         </button>
       </div>
     </div>

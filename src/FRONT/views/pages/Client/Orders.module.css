@@ -284,12 +284,13 @@
   display: flex;
   gap: var(--space-3);
   justify-content: center;
-  align-items: center;
+  align-items: stretch;
+  width: 100%;
 }
 
-.buttonCancel {
-  background: var(--color-gray-400);
-  color: var(--color-white);
+.buttonCancel,
+.buttonConfirm {
+  flex: 1;
   border: none;
   padding: var(--space-3) var(--space-6);
   border-radius: 8px;
@@ -297,7 +298,17 @@
   font-size: var(--font-size-md);
   font-weight: 600;
   min-width: 120px;
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
   transition: all 0.2s ease;
+}
+
+.buttonCancel {
+  background: var(--color-gray-400);
+  color: var(--color-white);
 }
 
 .buttonCancel:hover {
@@ -307,14 +318,6 @@
 .buttonConfirm {
   background: var(--color-danger-bright);
   color: var(--color-white);
-  border: none;
-  padding: var(--space-3) var(--space-6);
-  border-radius: 8px;
-  cursor: pointer;
-  font-size: var(--font-size-md);
-  font-weight: 600;
-  min-width: 120px;
-  transition: all 0.2s ease;
 }
 
 .buttonConfirm:hover {

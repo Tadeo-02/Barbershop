@@ -1,5 +1,6 @@
 ﻿import { describe, expect, it } from "vitest";
 import {
+  ahoraArgentina,
   calcularTotales,
   estaVencido,
   fechaLimiteRetiro,
@@ -8,6 +9,27 @@ import {
 } from "../../src/BACK/lib/pedidos";
 
 describe("pedidos helper", () => {
+  // CUU2.1 paso 4 - convención Argentina-como-UTC
+  describe("ahoraArgentina", () => {
+    it("resta 3 horas y evita que la fecha caiga en el día siguiente", () => {
+      const { fecha, hora } = ahoraArgentina(
+        new Date("2026-03-10T00:30:00Z"),
+      );
+
+      expect(fecha.toISOString().slice(0, 10)).toBe("2026-03-09");
+      expect(hora.toISOString().slice(11, 19)).toBe("21:30:00");
+    });
+
+    it("mantiene la fecha en un caso del mediodía UTC", () => {
+      const { fecha, hora } = ahoraArgentina(
+        new Date("2026-03-10T12:00:00Z"),
+      );
+
+      expect(fecha.toISOString().slice(0, 10)).toBe("2026-03-10");
+      expect(hora.toISOString().slice(11, 19)).toBe("09:00:00");
+    });
+  });
+
   // CUU2.1 paso 3 / RN17 / RN25
   describe("calcularTotales", () => {
     it("calcula total sin descuento cuando descuento es 0", () => {

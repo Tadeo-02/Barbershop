@@ -8,6 +8,8 @@ import {
   OrderConfirmResponseSchema,
   OrderDetailResponseSchema,
   OrderMisPedidosItemSchema,
+  OrderPickupActionResponseSchema,
+  OrderPickupDetailResponseSchema,
   OrderResumenResponseSchema,
 } from "../Schemas/ordersSchema";
 import {
@@ -29,10 +31,15 @@ const handleOrderError = (error: unknown, res: Response, fallback: string) => {
       ALREADY_FINAL: 409,
       BRANCH_INVALID: 400,
       PAYMENT_REJECTED: 402,
+      NOT_PAYABLE: 409,
+      NOT_RETIRABLE: 409,
+      ORDER_CANCELLED: 409,
+      BRANCH_REQUIRED: 403,
     };
     const typeByCode: Record<string, BackendErrorType> = {
       NOT_FOUND: "not_found",
       FORBIDDEN: "forbidden",
+      BRANCH_REQUIRED: "forbidden",
     };
     const status = error.code ? statusByCode[error.code] ?? 400 : 400;
 
@@ -156,22 +163,102 @@ export const misPedidos = async (req: Request, res: Response): Promise<void> => 
   }
 };
 
+// CUU2.3 paso 1 - GET /pedidos/retiro/:nroOrden
+export const obtenerPedidoRetiro = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const codSucursal = req.user?.codSucursal ?? null;
+    const { nroOrden } = req.params;
+    // CUU2.3 paso 1 / DD 1.S - mostrarPedido validando la sucursal del barbero
+    const result = await model.obtenerPedidoRetiro(nroOrden, codSucursal);
+    const safeResult = sanitizeOutput(OrderPickupDetailResponseSchema, result);
+    res.status(200).json(createDataResponse(safeResult));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al obtener el pedido");
+  }
+};
+
+// CUU2.3 CA 1.a.1 - PUT /pedidos/:nroOrden/cobro-efectivo
+export const cobrarPedidoEfectivo = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const codSucursal = req.user?.codSucursal ?? null;
+    const { nroOrden } = req.params;
+    const result = await model.cobrarPedidoEfectivo(nroOrden, codSucursal);
+    const safeResult = sanitizeOutput(
+      OrderPickupActionResponseSchema,
+      result,
+    );
+    // CUU2.3 CA 1.a.1 - mensaje exacto del análisis
+    res
+      .status(200)
+      .json(createDataResponse(safeResult, "Pedido cobrado con éxito"));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al cobrar el pedido");
+  }
+};
+
+// CUU2.3 paso 2 - PUT /pedidos/:nroOrden/retirar
+export const retirarPedido = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const codSucursal = req.user?.codSucursal ?? null;
+    const { nroOrden } = req.params;
+    const result = await model.retirarPedido(nroOrden, codSucursal);
+    const safeResult = sanitizeOutput(
+      OrderPickupActionResponseSchema,
+      result,
+    );
+    // CUU2.3 paso 2 - mensaje exacto del análisis
+    res
+      .status(200)
+      .json(createDataResponse(safeResult, "Retiro registrado con Éxito"));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al registrar el retiro");
+  }
+};
+
 // CUU2.4 paso 3 - PUT /pedidos/:nroOrden/cancelar
 export const cancelarPedido = async (
   req: Request,
   res: Response,
 ): Promise<void> => {
   try {
-    const codCliente = req.user?.codUsuario;
-    if (!codCliente) {
+    const codUsuario = req.user?.codUsuario;
+    if (!codUsuario) {
       res.status(401).json(createErrorResponse("No autenticado", "unauthorized"));
       return;
     }
 
     const { nroOrden } = req.params;
+
+    // CUU2.3 CA 1.b.1 - el barbero cancela pedidos de su propia sucursal
+    if (req.user?.rol === "barber") {
+      await model.obtenerPedidoDeSucursal(
+        nroOrden,
+        req.user.codSucursal ?? null,
+      );
+      const result = await model.cancelarPedido(nroOrden, {
+        tipo: "barber",
+        codUsuario,
+      });
+      const safeResult = sanitizeOutput(OrderCancelResponseSchema, result);
+      res
+        .status(200)
+        .json(createDataResponse(safeResult, "Pedido cancelado con éxito"));
+      return;
+    }
+
+    // CUU2.4 paso 3 - el cliente cancela su propio pedido
     const result = await model.cancelarPedido(nroOrden, {
       tipo: "client",
-      codUsuario: codCliente,
+      codUsuario,
     });
     const safeResult = sanitizeOutput(OrderCancelResponseSchema, result);
     // CUU2.4 paso 4 - mensaje exacto del análisis

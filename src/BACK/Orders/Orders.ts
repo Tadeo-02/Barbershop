@@ -9,10 +9,12 @@ import {
 } from "../Schemas/ordersSchema";
 import { findByIdWithCategory } from "../users/Users";
 import {
+  ahoraArgentina,
   calcularSubtotal,
   calcularTotales,
   ESTADOS,
   puedeCancelar,
+  puedeRetirar,
 } from "../lib/pedidos";
 import { informarCancelacion, solicitarCobro } from "../lib/billeteraVirtual";
 
@@ -127,15 +129,13 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
         descuentoProductoPct,
       );
 
-      const now = new Date();
-      const horaPedido = new Date(
-        `1970-01-01T${now.toISOString().substring(11, 19)}.000Z`,
-      );
+      // CUU2.1 paso 4 - fecha y hora en horario de Argentina (convención de turnos)
+      const { fecha: fechaPedido, hora: horaPedido } = ahoraArgentina();
 
       // CUU2.1 paso 4 - crear pedido Pendiente con totales
       const created = await tx.pedido.create({
         data: {
-          fechaPedido: now,
+          fechaPedido,
           horaPedido,
           estadoPedido: ESTADOS.PENDIENTE,
           precioTotalSinDesc: totales.precioTotalSinDesc,
@@ -155,12 +155,20 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
         })),
       });
 
-      // CUU2.1 paso 4 - descontar stock
+      // CUU2.1 paso 4 / CA 1.a - descontar stock de forma atómica (sin condición de carrera)
       for (const l of lineasData) {
-        await tx.producto.update({
-          where: { codProducto: l.codProducto },
+        const actualizacionStock = await tx.producto.updateMany({
+          where: {
+            codProducto: l.codProducto,
+            stockProducto: { gte: l.cantidadProd },
+          },
           data: { stockProducto: { decrement: l.cantidadProd } },
         });
+
+        // CUU2.1 CA 1.a (CUR02) - otro pedido tomó el stock entre la validación y el descuento
+        if (actualizacionStock.count !== 1) {
+          throw new DatabaseError("No hay productos disponibles", "NO_STOCK");
+        }
       }
 
       return created;
@@ -244,6 +252,176 @@ export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
   }
 };
 
+// CUU2.3 CA 1.c.1 - obtener el pedido validando que pertenezca a la sucursal del barbero
+export const obtenerPedidoDeSucursal = async (
+  nroOrden: string,
+  codSucursalBarbero: string | null,
+) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const sanitizedCodSucursal = sanitizeInput(codSucursalBarbero ?? "");
+
+  // CUU2.3 - el barbero debe tener una sucursal asignada
+  if (!sanitizedCodSucursal) {
+    throw new DatabaseError(
+      "El barbero no tiene una sucursal asignada",
+      "BRANCH_REQUIRED",
+    );
+  }
+
+  const pedido = await prisma.pedido.findUnique({
+    where: { nroOrden: sanitizedNroOrden },
+    include: {
+      usuarios: true,
+      sucursales: true,
+      lineasPedido: {
+        include: { producto: true },
+      },
+    },
+  });
+
+  // CUU2.3 CA 1.c.1 - no revelar si el pedido existe en otra sucursal
+  if (
+    !pedido ||
+    pedido.codSucursal === null ||
+    pedido.codSucursal !== sanitizedCodSucursal
+  ) {
+    throw new DatabaseError(
+      "Nro. de orden no coincide con ningún pedido",
+      "NOT_FOUND",
+    );
+  }
+
+  return pedido;
+};
+
+// CUU2.3 paso 1 / DD 1.S - mostrarPedido para el retiro
+export const obtenerPedidoRetiro = async (
+  nroOrden: string,
+  codSucursalBarbero: string | null,
+) => {
+  const pedido = await obtenerPedidoDeSucursal(nroOrden, codSucursalBarbero);
+
+  // CUR02 6.b - un pedido cancelado no se muestra
+  if (pedido.estadoPedido === ESTADOS.CANCELADO) {
+    throw new DatabaseError("El pedido está cancelado", "ORDER_CANCELLED");
+  }
+
+  return {
+    nroOrden: pedido.nroOrden,
+    estadoPedido: pedido.estadoPedido,
+    fechaPedido: pedido.fechaPedido,
+    horaPedido: pedido.horaPedido,
+    precioTotalSinDesc: pedido.precioTotalSinDesc,
+    precioTotalConDesc: pedido.precioTotalConDesc,
+    metodoPago: pedido.metodoPago,
+    cliente: {
+      dni: pedido.usuarios.dni,
+      nombre: pedido.usuarios.nombre,
+      apellido: pedido.usuarios.apellido,
+    },
+    encargado: {
+      nombreEncargado: pedido.nombreEncargado,
+      apellidoEncargado: pedido.apellidoEncargado,
+      telefonoEncargado: pedido.telefonoEncargado,
+    },
+    sucursal: pedido.sucursales
+      ? {
+          codSucursal: pedido.sucursales.codSucursal,
+          nombre: pedido.sucursales.nombre,
+          calle: pedido.sucursales.calle,
+          altura: pedido.sucursales.altura,
+        }
+      : null,
+    lineas: pedido.lineasPedido.map((linea) => ({
+      nombreProducto: linea.producto.nombreProducto,
+      cantidadProd: linea.cantidadProd,
+    })),
+  };
+};
+
+// CUU2.3 CA 1.a.1 - el barbero cobra en efectivo un pedido Pendiente
+export const cobrarPedidoEfectivo = async (
+  nroOrden: string,
+  codSucursalBarbero: string | null,
+) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const pedido = await obtenerPedidoDeSucursal(
+    sanitizedNroOrden,
+    codSucursalBarbero,
+  );
+
+  // CUU2.3 CA 1.a.1 - solo pedidos en efectivo y Pendientes pueden cobrarse
+  if (pedido.metodoPago !== "Efectivo") {
+    throw new DatabaseError(
+      "El pedido no se cobra en efectivo",
+      "NOT_PAYABLE",
+    );
+  }
+  if (pedido.estadoPedido !== ESTADOS.PENDIENTE) {
+    throw new DatabaseError(
+      "El pedido ya no se encuentra en estado Pendiente",
+      "NOT_PAYABLE",
+    );
+  }
+
+  // CUU2.3 CA 1.a.1 - update condicional para evitar dobles cobros
+  const actualizacion = await prisma.pedido.updateMany({
+    where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PENDIENTE },
+    data: { estadoPedido: ESTADOS.PAGADO },
+  });
+
+  if (actualizacion.count !== 1) {
+    throw new DatabaseError(
+      "El pedido ya no se encuentra en estado Pendiente",
+      "NOT_PAYABLE",
+    );
+  }
+
+  return {
+    nroOrden: sanitizedNroOrden,
+    estadoPedido: ESTADOS.PAGADO,
+  };
+};
+
+// CUU2.3 paso 2 - el barbero registra la entrega de un pedido Pagado
+export const retirarPedido = async (
+  nroOrden: string,
+  codSucursalBarbero: string | null,
+) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const pedido = await obtenerPedidoDeSucursal(
+    sanitizedNroOrden,
+    codSucursalBarbero,
+  );
+
+  // CUU2.3 paso 2 / RN15 - solo pedidos Pagado pueden retirarse
+  if (!puedeRetirar(pedido.estadoPedido)) {
+    const message =
+      pedido.estadoPedido === ESTADOS.PENDIENTE
+        ? "El pedido todavía no fue pagado"
+        : "El pedido ya no se encuentra en estado Pagado";
+    throw new DatabaseError(message, "NOT_RETIRABLE");
+  }
+
+  // CUU2.3 paso 2 - update condicional para evitar dobles retiros
+  const actualizacion = await prisma.pedido.updateMany({
+    where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PAGADO },
+    data: { estadoPedido: ESTADOS.RETIRADO },
+  });
+
+  if (actualizacion.count !== 1) {
+    throw new DatabaseError(
+      "El pedido ya no se encuentra en estado Pagado",
+      "NOT_RETIRABLE",
+    );
+  }
+
+  return {
+    nroOrden: sanitizedNroOrden,
+    estadoPedido: ESTADOS.RETIRADO,
+  };
+};
+
 // CUU2.2 pasos 2-4 / CA 3.a.1 - cobrar pedido Pendiente del cliente
 export const cobrarPedido = async (
   nroOrden: string,
@@ -297,10 +475,17 @@ export const cobrarPedido = async (
     };
 
     // CUU2.2 pasos 2-3 - registrar sucursal, encargado y método de pago
-    await prisma.pedido.update({
-      where: { nroOrden: sanitizedNroOrden },
+    const actualizacionSeleccion = await prisma.pedido.updateMany({
+      where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PENDIENTE },
       data: datosSeleccion,
     });
+
+    if (actualizacionSeleccion.count !== 1) {
+      throw new DatabaseError(
+        "El pedido ya no se encuentra en estado Pendiente",
+        "NOT_PENDING",
+      );
+    }
 
     // CUU2.2 CA 3.a.1 - Efectivo: queda Pendiente hasta que el barbero cobre
     if (validated.metodoPago === "Efectivo") {
@@ -327,10 +512,17 @@ export const cobrarPedido = async (
     }
 
     // CUU2.2 paso 4 - cobro aprobado: pedido Pagado
-    await prisma.pedido.update({
-      where: { nroOrden: sanitizedNroOrden },
+    const actualizacionEstado = await prisma.pedido.updateMany({
+      where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PENDIENTE },
       data: { estadoPedido: ESTADOS.PAGADO },
     });
+
+    if (actualizacionEstado.count !== 1) {
+      throw new DatabaseError(
+        "El pedido ya no se encuentra en estado Pendiente",
+        "NOT_PENDING",
+      );
+    }
 
     logger.info(
       { nroOrden: sanitizedNroOrden, referencia: resultadoCobro.referencia },

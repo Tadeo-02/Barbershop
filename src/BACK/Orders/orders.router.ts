@@ -49,6 +49,16 @@ router.get(
   controller.misPedidos,
 );
 
+// CUU2.3 paso 1 - buscar pedido para retiro (ruta fija antes de /:nroOrden)
+router.get(
+  "/retiro/:nroOrden",
+  authMiddleware,
+  requireRole("barber"),
+  userLimiter,
+  validateRequest({ params: OrderNroOrdenParamSchema }),
+  controller.obtenerPedidoRetiro,
+);
+
 // CUU2.2 - obtener el pedido para el checkout
 router.get(
   "/:nroOrden",
@@ -74,12 +84,36 @@ router.put(
   controller.cobrarPedido,
 );
 
+// CUU2.3 CA 1.a.1 - cobrar en efectivo un pedido de la sucursal
+router.put(
+  "/:nroOrden/cobro-efectivo",
+  authMiddleware,
+  csrfProtection,
+  requireRole("barber"),
+  userModificationLimiter,
+  standardDeduplication,
+  validateRequest({ params: OrderNroOrdenParamSchema }),
+  controller.cobrarPedidoEfectivo,
+);
+
+// CUU2.3 paso 2 - registrar la entrega de un pedido Pagado
+router.put(
+  "/:nroOrden/retirar",
+  authMiddleware,
+  csrfProtection,
+  requireRole("barber"),
+  userModificationLimiter,
+  standardDeduplication,
+  validateRequest({ params: OrderNroOrdenParamSchema }),
+  controller.retirarPedido,
+);
+
 // CUU2.4 paso 3 - cancelar pedido
 router.put(
   "/:nroOrden/cancelar",
   authMiddleware,
   csrfProtection,
-  requireRole("client"),
+  requireRole("client", "barber"),
   userModificationLimiter,
   standardDeduplication,
   validateRequest({ params: OrderNroOrdenParamSchema }),

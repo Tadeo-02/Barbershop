@@ -118,4 +118,53 @@ export const OrderCancelResponseSchema = z.object({
   estadoPedido: z.string(),
 });
 
+// CUU2.3 paso 1 - datos del cliente que retira el pedido
+export const OrderPickupClienteSchema = z.object({
+  dni: z.string(),
+  nombre: z.string(),
+  apellido: z.string(),
+});
+
+// CUU2.3 paso 1 - datos del encargado del retiro
+export const OrderPickupEncargadoSchema = z.object({
+  nombreEncargado: z.string().nullable(),
+  apellidoEncargado: z.string().nullable(),
+  telefonoEncargado: z.string().nullable(),
+});
+
+// CUU2.3 paso 1 - sucursal de retiro
+export const OrderPickupSucursalSchema = z.object({
+  codSucursal: z.string(),
+  nombre: z.string(),
+  calle: z.string(),
+  altura: z.number(),
+});
+
+// CUU2.3 paso 1 - línea mostrada al barbero
+export const OrderPickupLineSchema = z.object({
+  nombreProducto: z.string(),
+  cantidadProd: z.number().int(),
+});
+
+// CUU2.3 paso 1 / DD 1.S - detalle del pedido para el retiro
+export const OrderPickupDetailResponseSchema = z.object({
+  nroOrden: z.string(),
+  estadoPedido: z.string(),
+  fechaPedido: z.union([z.string(), z.date()]),
+  horaPedido: z.union([z.string(), z.date()]),
+  precioTotalSinDesc: z.number(),
+  precioTotalConDesc: z.number().nullable(),
+  metodoPago: z.string().nullable(),
+  cliente: OrderPickupClienteSchema,
+  encargado: OrderPickupEncargadoSchema,
+  sucursal: OrderPickupSucursalSchema.nullable(),
+  lineas: z.array(OrderPickupLineSchema),
+});
+
+// CUU2.3 CA 1.a.1 / paso 2 - resultado de cobrar en efectivo o retirar
+export const OrderPickupActionResponseSchema = z.object({
+  nroOrden: z.string(),
+  estadoPedido: z.string(),
+});
+
 export type CobroPedidoInput = z.infer<typeof CobroPedidoInputSchema>;

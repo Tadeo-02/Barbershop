@@ -33,6 +33,7 @@ import BarberAppointments from "./pages/Barber/appointments/barberAppointments.t
 import BranchAppointments from "./pages/Barber/appointments/branchAppointments.tsx";
 import BarberAvailability from "./pages/Barber/appointments/barberAvailability.tsx";
 import MyAvailability from "./pages/Barber/appointments/myAvailability.tsx";
+import PickupOrders from "./pages/Barber/orders/PickupOrders.tsx";
 
 //Client and Barber share the same receipt viewer
 import ReceiptViewer from "./components/shared/ReceiptViewer.tsx";
@@ -212,6 +213,14 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={["barber"]}>
                     <MyAvailability />
+                  </ProtectedRoute>
+                }
+              />
+              <Route //! BARBER - CUU2.3
+                path="/Barber/Orders"
+                element={
+                  <ProtectedRoute allowedRoles={["barber"]}>
+                    <PickupOrders />
                   </ProtectedRoute>
                 }
               />
