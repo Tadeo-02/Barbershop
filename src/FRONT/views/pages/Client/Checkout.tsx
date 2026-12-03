@@ -28,10 +28,15 @@ type PedidoLinea = {
 type PedidoDetalle = {
   nroOrden: string;
   fechaPedido: string;
+  horaPedido?: string;
   estadoPedido: string;
   metodoPago: string | null;
   precioTotalSinDesc: number;
   precioTotalConDesc: number | null;
+  codSucursal?: string | null;
+  nombreEncargado?: string | null;
+  apellidoEncargado?: string | null;
+  telefonoEncargado?: string | null;
   lineas: PedidoLinea[];
 };
 
@@ -124,6 +129,8 @@ const Checkout = () => {
   const {
     register,
     handleSubmit,
+    reset,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<CheckoutForm>({
     resolver: createResolver(CheckoutSchema),
@@ -178,6 +185,31 @@ const Checkout = () => {
           return;
         }
 
+        // CUU2.2 CA 3.a.1 - el pago en efectivo ya quedó registrado
+        if (detalle.metodoPago === "Efectivo") {
+          toast.error(
+            "El pedido ya tiene registrado el pago en efectivo. Pagás al retirar en la sucursal.",
+          );
+          navigate("/client/orders", { replace: true });
+          return;
+        }
+
+        // CUU2.4 - retomar un pedido Pendiente con datos ya elegidos
+        const valoresActuales = getValues();
+        reset({
+          codSucursal: detalle.codSucursal ?? valoresActuales.codSucursal,
+          metodoPago:
+            detalle.metodoPago === "Billetera virtual"
+              ? "Billetera virtual"
+              : valoresActuales.metodoPago,
+          nombreEncargado:
+            detalle.nombreEncargado ?? valoresActuales.nombreEncargado,
+          apellidoEncargado:
+            detalle.apellidoEncargado ?? valoresActuales.apellidoEncargado,
+          telefonoEncargado:
+            detalle.telefonoEncargado ?? valoresActuales.telefonoEncargado,
+        });
+
         setPedido(detalle);
 
         // CUU2.2 paso 1 - ver sucursales activas
@@ -207,7 +239,7 @@ const Checkout = () => {
     void cargar();
 
     return abort;
-  }, [nroOrden, navigate, renew, abort]);
+  }, [nroOrden, navigate, renew, abort, reset, getValues]);
 
   const onSubmit = async (values: CheckoutForm) => {
     if (!nroOrden) return;

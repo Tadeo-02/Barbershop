@@ -3,9 +3,11 @@ import { Request, Response } from "express";
 import { DatabaseError } from "../base/Base";
 import { sanitizeOutput } from "../middleware/zodValidation";
 import {
+  OrderCancelResponseSchema,
   OrderCobroResponseSchema,
   OrderConfirmResponseSchema,
   OrderDetailResponseSchema,
+  OrderMisPedidosItemSchema,
   OrderResumenResponseSchema,
 } from "../Schemas/ordersSchema";
 import {
@@ -24,6 +26,7 @@ const handleOrderError = (error: unknown, res: Response, fallback: string) => {
       NOT_FOUND: 404,
       FORBIDDEN: 403,
       NOT_PENDING: 409,
+      ALREADY_FINAL: 409,
       BRANCH_INVALID: 400,
       PAYMENT_REJECTED: 402,
     };
@@ -132,5 +135,50 @@ export const cobrarPedido = async (req: Request, res: Response): Promise<void> =
     res.status(200).json(createDataResponse(safeResult, message));
   } catch (error: unknown) {
     handleOrderError(error, res, "Error al cobrar el pedido");
+  }
+};
+
+// CUU2.4 paso 1 - GET /pedidos/mis-pedidos
+export const misPedidos = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const codCliente = req.user?.codUsuario;
+    if (!codCliente) {
+      res.status(401).json(createErrorResponse("No autenticado", "unauthorized"));
+      return;
+    }
+
+    const result = await model.misPedidos(codCliente);
+    const safeResult = sanitizeOutput(OrderMisPedidosItemSchema, result);
+    // CUU2.4 CA 1.a - sin pedidos se devuelve un listado vacío con 200
+    res.status(200).json(createDataResponse(safeResult));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al obtener los pedidos");
+  }
+};
+
+// CUU2.4 paso 3 - PUT /pedidos/:nroOrden/cancelar
+export const cancelarPedido = async (
+  req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const codCliente = req.user?.codUsuario;
+    if (!codCliente) {
+      res.status(401).json(createErrorResponse("No autenticado", "unauthorized"));
+      return;
+    }
+
+    const { nroOrden } = req.params;
+    const result = await model.cancelarPedido(nroOrden, {
+      tipo: "client",
+      codUsuario: codCliente,
+    });
+    const safeResult = sanitizeOutput(OrderCancelResponseSchema, result);
+    // CUU2.4 paso 4 - mensaje exacto del análisis
+    res
+      .status(200)
+      .json(createDataResponse(safeResult, "Pedido cancelado con Éxito"));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al cancelar el pedido");
   }
 };

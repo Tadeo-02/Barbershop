@@ -8,8 +8,19 @@ import {
   type CobroPedidoInput,
 } from "../Schemas/ordersSchema";
 import { findByIdWithCategory } from "../users/Users";
-import { calcularSubtotal, calcularTotales, ESTADOS } from "../lib/pedidos";
-import { solicitarCobro } from "../lib/billeteraVirtual";
+import {
+  calcularSubtotal,
+  calcularTotales,
+  ESTADOS,
+  puedeCancelar,
+} from "../lib/pedidos";
+import { informarCancelacion, solicitarCobro } from "../lib/billeteraVirtual";
+
+// CUU2.4 - actor que solicita la cancelación del pedido
+export type CancelarPedidoActor = {
+  tipo: "client" | "barber" | "system";
+  codUsuario?: string;
+};
 
 type LineaInput = { codProducto: string; cantidad: number };
 
@@ -167,7 +178,7 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
   }
 };
 
-// CUU2.2 - obtener detalle del pedido para la pantalla de cobro
+// CUU2.2 / CUU2.4 paso 2 - obtener detalle del pedido para checkout y consulta
 export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
   const sanitizedNroOrden = sanitizeInput(nroOrden);
   const sanitizedCodCliente = sanitizeInput(codCliente);
@@ -179,6 +190,7 @@ export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
         lineasPedido: {
           include: { producto: true },
         },
+        sucursales: true,
       },
     });
 
@@ -186,7 +198,7 @@ export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
       throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
     }
 
-    // CUU2.2 - el pedido debe pertenecer al cliente autenticado
+    // CUU2.2 / CUU2.4 - el pedido debe pertenecer al cliente autenticado
     if (pedido.codCliente !== sanitizedCodCliente) {
       throw new DatabaseError("Acceso denegado", "FORBIDDEN");
     }
@@ -194,6 +206,7 @@ export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
     return {
       nroOrden: pedido.nroOrden,
       fechaPedido: pedido.fechaPedido,
+      horaPedido: pedido.horaPedido,
       estadoPedido: pedido.estadoPedido,
       metodoPago: pedido.metodoPago,
       precioTotalSinDesc: pedido.precioTotalSinDesc,
@@ -202,12 +215,22 @@ export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
       nombreEncargado: pedido.nombreEncargado,
       apellidoEncargado: pedido.apellidoEncargado,
       telefonoEncargado: pedido.telefonoEncargado,
+      // CUU2.4 paso 2 - sucursal de retiro elegida (o null si aún no se eligió)
+      sucursal: pedido.sucursales
+        ? {
+            codSucursal: pedido.sucursales.codSucursal,
+            calle: pedido.sucursales.calle,
+            altura: pedido.sucursales.altura,
+          }
+        : null,
       lineas: pedido.lineasPedido.map((linea) => ({
         codProducto: linea.codProducto,
         nombreProducto: linea.producto.nombreProducto,
         descProducto: linea.producto.descProducto,
         cantidadProd: linea.cantidadProd,
         precioUnitario: linea.precioUnitario,
+        // CUU2.4 paso 2 - precio mostrado al cliente
+        precioProducto: linea.precioUnitario,
         subtotal: linea.subtotal,
       })),
     };
@@ -326,5 +349,138 @@ export const cobrarPedido = async (
       "Error charging pedido",
     );
     throw new DatabaseError("Error al cobrar el pedido");
+  }
+};
+
+// CUU2.4 paso 1 - listar los pedidos realizados por el cliente autenticado
+export const misPedidos = async (codCliente: string) => {
+  const sanitizedCodCliente = sanitizeInput(codCliente);
+
+  try {
+    const pedidos = await prisma.pedido.findMany({
+      where: { codCliente: sanitizedCodCliente },
+      orderBy: [{ fechaPedido: "desc" }, { horaPedido: "desc" }],
+      select: {
+        nroOrden: true,
+        fechaPedido: true,
+        horaPedido: true,
+        estadoPedido: true,
+        metodoPago: true,
+        precioTotalSinDesc: true,
+        precioTotalConDesc: true,
+      },
+    });
+
+    // CUU2.4 CA 1.a - sin pedidos el listado queda vacío (200)
+    return pedidos;
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error fetching mis pedidos",
+    );
+    throw new DatabaseError("Error al obtener los pedidos");
+  }
+};
+
+// CUU2.4 pasos 3 y 4 / CA 2.a.1 / CA 3.a.1 - cancelar un pedido
+export const cancelarPedido = async (
+  nroOrden: string,
+  actor: CancelarPedidoActor,
+) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const sanitizedCodUsuario = sanitizeInput(actor.codUsuario);
+
+  try {
+    const pedido = await prisma.pedido.findUnique({
+      where: { nroOrden: sanitizedNroOrden },
+    });
+
+    if (!pedido) {
+      throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
+    }
+
+    // CUU2.4 paso 3 - el cliente solo puede cancelar sus propios pedidos
+    if (actor.tipo === "client" && pedido.codCliente !== sanitizedCodUsuario) {
+      throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
+    }
+
+    // CUU2.4 CA 2.a.1 - Cancelado y Retirado son estados finales
+    if (!puedeCancelar(pedido.estadoPedido)) {
+      throw new DatabaseError(
+        "El pedido ya fue cancelado o retirado",
+        "ALREADY_FINAL",
+      );
+    }
+
+    const estadoAnterior = pedido.estadoPedido;
+    const metodoPagoAnterior = pedido.metodoPago;
+    const monto = pedido.precioTotalConDesc ?? pedido.precioTotalSinDesc;
+
+    // CUU2.4 paso 3 - cancelar y devolver stock en una sola transacción
+    await prisma.$transaction(async (tx) => {
+      const resultado = await tx.pedido.updateMany({
+        where: {
+          nroOrden: sanitizedNroOrden,
+          estadoPedido: { in: [ESTADOS.PENDIENTE, ESTADOS.PAGADO] },
+        },
+        data: { estadoPedido: ESTADOS.CANCELADO },
+      });
+
+      // CUU2.4 CA 2.a.1 - el estado cambió entre la validación y la escritura
+      if (resultado.count !== 1) {
+        throw new DatabaseError(
+          "El pedido ya fue cancelado o retirado",
+          "ALREADY_FINAL",
+        );
+      }
+
+      const lineas = await tx.lineaPedido.findMany({
+        where: { nroOrden: sanitizedNroOrden },
+      });
+
+      // CUU2.4 - devolver el stock reservado al confirmar la compra
+      for (const linea of lineas) {
+        await tx.producto.update({
+          where: { codProducto: linea.codProducto },
+          data: { stockProducto: { increment: linea.cantidadProd } },
+        });
+      }
+    });
+
+    // CUU2.4 CA 3.a.1 - informar la cancelación a la billetera virtual
+    if (
+      metodoPagoAnterior === "Billetera virtual" &&
+      estadoAnterior === ESTADOS.PAGADO
+    ) {
+      try {
+        await informarCancelacion({ nroOrden: sanitizedNroOrden, monto });
+      } catch (error) {
+        // El pedido ya quedó cancelado; solo se registra el fallo de la billetera
+        logger.error(
+          {
+            nroOrden: sanitizedNroOrden,
+            error: error instanceof Error ? error.message : "Unknown error",
+          },
+          "Error informing billetera cancellation",
+        );
+      }
+    }
+
+    logger.info(
+      { nroOrden: sanitizedNroOrden, actor: actor.tipo },
+      "Pedido cancelled (CUU2.4)",
+    );
+
+    return {
+      nroOrden: sanitizedNroOrden,
+      estadoPedido: ESTADOS.CANCELADO,
+    };
+  } catch (error) {
+    if (error instanceof DatabaseError) throw error;
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error cancelling pedido",
+    );
+    throw new DatabaseError("Error al cancelar el pedido");
   }
 };

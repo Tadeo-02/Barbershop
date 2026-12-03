@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { FaCut, FaRegCalendarAlt, FaRegClock } from "react-icons/fa";
 import toast from "react-hot-toast";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../components/user/AuthContext";
 import styles from "./home.module.css";
 import { isAbortError, useAbortController } from "../../components/shared/useAbortController";
@@ -14,10 +14,30 @@ import type { AppointmentSummary } from "../../../types/appointment";
 import type { LoyaltyProgress } from "../../../types/user";
 import { formatTime, getDateBadge} from "../../utils/dateUtils";
 
+type PedidoResumen = {
+  nroOrden: string;
+  fechaPedido: string;
+  horaPedido: string;
+  estadoPedido: string;
+  metodoPago: string | null;
+  precioTotalSinDesc: number;
+  precioTotalConDesc: number | null;
+};
+
+const getPedidoDateTime = (pedido: PedidoResumen): number => {
+  const fecha = pedido.fechaPedido.slice(0, 10);
+  const hora = pedido.horaPedido.includes("T")
+    ? pedido.horaPedido.slice(11, 19)
+    : pedido.horaPedido.slice(0, 8);
+  return new Date(`${fecha}T${hora || "00:00:00"}Z`).getTime();
+};
+
 const Home = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { renew: renewNextTurnoAbort, abort: abortNextTurnoAbort } =
+    useAbortController();
+  const { renew: renewNextPedidoAbort, abort: abortNextPedidoAbort } =
     useAbortController();
   const { renew: renewLoyaltyAbort, abort: abortLoyaltyAbort } =
     useAbortController();
@@ -26,6 +46,9 @@ const Home = () => {
   const [loadingNextTurno, setLoadingNextTurno] = useState(false);
   const [hasCheckedNextTurno, setHasCheckedNextTurno] = useState(false);
   const [isCancelling, setIsCancelling] = useState(false);
+  const [nextPedido, setNextPedido] = useState<PedidoResumen | null>(null);
+  const [loadingNextPedido, setLoadingNextPedido] = useState(false);
+  const [hasCheckedNextPedido, setHasCheckedNextPedido] = useState(false);
   const [loyaltyProgress, setLoyaltyProgress] =
     useState<LoyaltyProgress | null>(null);
   const [loadingLoyalty, setLoadingLoyalty] = useState(false);
@@ -171,6 +194,60 @@ useEffect(() => {
 
 
   useEffect(() => {
+    const loadNextPedido = async () => {
+      if (!user?.codUsuario) {
+        setNextPedido(null);
+        setLoadingNextPedido(false);
+        setHasCheckedNextPedido(true);
+        return;
+      }
+
+      const controller = renewNextPedidoAbort();
+      setHasCheckedNextPedido(false);
+      setLoadingNextPedido(true);
+
+      try {
+        // CUU2.4 paso 1 - pedidos del cliente para elegir el próximo a retirar
+        const res = await apiFetch("/pedidos/mis-pedidos", {
+          signal: controller.signal,
+        });
+
+        if (!res.ok) {
+          throw new Error(`HTTP error! status: ${res.status}`);
+        }
+
+        const data = await res.json();
+        const pedidos = unwrapArray<PedidoResumen>(data, ["data", "pedidos"]);
+
+        const proximo = pedidos
+          .filter(
+            (pedido) =>
+              pedido.estadoPedido === "Pendiente" ||
+              pedido.estadoPedido === "Pagado",
+          )
+          .map((pedido) => ({
+            pedido,
+            dateTime: getPedidoDateTime(pedido),
+          }))
+          .sort((a, b) => a.dateTime - b.dateTime);
+
+        setNextPedido(proximo[0]?.pedido ?? null);
+      } catch (error) {
+        if (isAbortError(error)) return;
+        logger.error("Error fetching next pedido:", error);
+        setNextPedido(null);
+      } finally {
+        setLoadingNextPedido(false);
+        setHasCheckedNextPedido(true);
+      }
+    };
+
+    void loadNextPedido();
+    return abortNextPedidoAbort;
+  }, [user?.codUsuario, renewNextPedidoAbort, abortNextPedidoAbort]);
+
+
+  useEffect(() => {
     const loadLoyaltyProgress = async () => {
       if (!user?.codUsuario) {
         setLoyaltyProgress(null);
@@ -210,6 +287,11 @@ useEffect(() => {
   const branch = barber?.sucursales;
   const showNextTurnoLoading = loadingNextTurno || !hasCheckedNextTurno;
   const dateBadge = nextTurno ? getDateBadge(nextTurno.fechaTurno) : null;
+  const showNextPedidoLoading = loadingNextPedido || !hasCheckedNextPedido;
+  const pedidoDateBadge = nextPedido ? getDateBadge(nextPedido.fechaPedido) : null;
+  const pedidoTotal = nextPedido
+    ? (nextPedido.precioTotalConDesc ?? nextPedido.precioTotalSinDesc)
+    : 0;
   const currentDiscount = loyaltyProgress?.currentDiscount ?? null;
 
   const remainingTurns = loyaltyProgress?.turnsUntilNextDiscount ?? null;
@@ -308,6 +390,59 @@ useEffect(() => {
             </div>
           ) : (
             <p className={styles.cardEmpty}>No tenés turnos programados.</p>
+          )}
+        </div>
+      </section>
+
+      <section className={styles.nextTurnoSection}>
+        <div className={styles.sectionHeader}>
+          <h3 className={styles.sectionTitleLight}>Próximo Pedido</h3>
+        </div>
+
+        <div className={styles.turnoCard}>
+          {showNextPedidoLoading ? (
+            <p className={styles.cardEmpty}>Cargando próximo pedido...</p>
+          ) : nextPedido ? (
+            <div className={styles.turnoCardContent}>
+              <div className={styles.turnoDateBadge}>
+                <span className={styles.turnoDateMonth}>
+                  {pedidoDateBadge?.monthLabel}
+                </span>
+                <span className={styles.turnoDateDay}>
+                  {pedidoDateBadge?.dayLabel}
+                </span>
+              </div>
+              <div className={styles.turnoInfo}>
+                <div className={styles.turnoInfoRow}>
+                  <FaRegClock
+                    className={styles.turnoInfoIcon}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.turnoInfoText}>
+                    {formatTime(nextPedido.horaPedido)} hs
+                  </span>
+                </div>
+                <div className={styles.turnoInfoRow}>
+                  <span className={styles.turnoInfoText}>
+                    {nextPedido.estadoPedido} ·{" "}
+                    {nextPedido.metodoPago ?? "Sin elegir"} · $
+                    {pedidoTotal.toFixed(2)}
+                  </span>
+                </div>
+                <div className={styles.turnoActions}>
+                  <Link
+                    to={`/client/orders/${nextPedido.nroOrden}`}
+                    className={styles.primaryButton}
+                  >
+                    Ver detalles
+                  </Link>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <p className={styles.cardEmpty}>
+              No tenés pedidos pendientes de retiro.
+            </p>
           )}
         </div>
       </section>

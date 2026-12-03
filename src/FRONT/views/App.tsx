@@ -134,6 +134,14 @@ function App() {
                 }
               />
               <Route
+                path="/client/orders/:nroOrden"
+                element={
+                  <ProtectedRoute allowedRoles={["client"]}>
+                    <Orders />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
                 path="/client/appointments/recibo/:codTurno"
                 element={
                   <ProtectedRoute allowedRoles={["client"]}>

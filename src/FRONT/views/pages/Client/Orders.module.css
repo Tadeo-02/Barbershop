@@ -1,8 +1,339 @@
-﻿.container { max-width: 100%; margin: var(--space-5) 0; padding: 15px; background: var(--color-white); border-radius: var(--radius-md); box-shadow: 0 10px 25px var(--shadow-sm); }
-.title { font-size: 1.7rem; color: var(--color-gray-950); text-align: center; margin-bottom: var(--space-4); font-weight: 700; }
-.list { list-style: none; padding: 0; display: grid; gap: 10px; }
-.card { background: var(--color-surface-light-1); border: 1px solid var(--color-gray-100); border-radius: 8px; padding: 12px; cursor: pointer; }
-.card:hover { border-color: var(--color-primary); }
-.row { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; font-size: 0.95rem; }
-.label { color: var(--color-gray-450); font-weight: 600; }
-.empty { text-align: center; color: var(--color-gray-450); padding: 24px 8px; }
+﻿.container {
+  max-width: 100%;
+  margin: var(--space-5) 0;
+  padding: 15px;
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 25px var(--shadow-sm);
+}
+
+.title {
+  font-size: 1.7rem;
+  color: var(--color-gray-950);
+  text-align: center;
+  margin-bottom: var(--space-4);
+  font-weight: 700;
+}
+
+.loading,
+.empty {
+  text-align: center;
+  color: var(--color-gray-450);
+  padding: 24px 8px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.card,
+.detailCard {
+  background: var(--color-surface-light-1);
+  border: 1px solid var(--color-gray-100);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.card {
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.12s ease;
+}
+
+.card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 6px 15px rgba(var(--shadow-color), 0.05);
+}
+
+.detailCard {
+  margin-bottom: var(--space-4);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.orderNumber {
+  color: var(--color-gray-950);
+  font-weight: 700;
+  word-break: break-all;
+}
+
+.copyButton {
+  padding: 6px 12px;
+  border: none;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.copyButton:hover {
+  background: var(--color-blue-dark);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 0.95rem;
+  color: var(--color-gray-700);
+}
+
+.label {
+  color: var(--color-gray-450);
+  font-weight: 600;
+}
+
+.totalStrong {
+  color: var(--color-gray-950);
+  font-weight: 700;
+}
+
+.statusBadge {
+  color: var(--color-white);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.statusPendiente {
+  background-color: var(--color-warning-alt-2);
+}
+
+.statusPagado {
+  background-color: var(--color-success-bright);
+}
+
+.statusCancelado {
+  background-color: var(--color-danger-bright);
+}
+
+.statusRetirado {
+  background-color: var(--color-primary-hover);
+}
+
+.cardActions,
+.detailActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-top: var(--space-3);
+}
+
+.detailActions {
+  justify-content: center;
+}
+
+.primaryButton {
+  display: inline-block;
+  padding: 10px 18px;
+  background-color: var(--color-primary);
+  color: var(--color-white);
+  border: none;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+
+.primaryButton:hover {
+  background-color: var(--color-blue-dark);
+  transform: translateY(-2px);
+}
+
+.detailButton {
+  display: inline-block;
+  padding: 10px 18px;
+  background-color: var(--color-white);
+  color: var(--color-primary);
+  border: 2px solid var(--color-primary);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    color 0.2s;
+}
+
+.detailButton:hover {
+  background-color: var(--color-primary);
+  color: var(--color-white);
+}
+
+.legend {
+  color: var(--color-gray-450);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  color: var(--color-gray-700);
+}
+
+.productList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.productLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-gray-100);
+  padding-bottom: 8px;
+}
+
+.productLine:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.productInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.productName {
+  font-weight: 700;
+  color: var(--color-gray-700);
+}
+
+.productMeta {
+  color: var(--color-gray-450);
+  font-size: 0.9rem;
+}
+
+.subtotal {
+  color: var(--color-gray-700);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.totals {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-gray-100);
+  display: grid;
+  gap: 6px;
+}
+
+.cancelButton {
+  padding: 10px 18px;
+  background-color: var(--color-danger-bright);
+  color: var(--color-white);
+  border: none;
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.cancelButton:hover:not(:disabled) {
+  background-color: var(--color-danger);
+}
+
+.cancelButton:disabled {
+  background-color: var(--color-gray-150);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* GUI2.4.3 - Modal de confirmación */
+.modalContainer {
+  text-align: center;
+}
+
+.modalTitle {
+  margin: 0 0 var(--space-4) 0;
+  font-size: var(--font-size-lg);
+  font-weight: 600;
+}
+
+.modalButtons {
+  display: flex;
+  gap: var(--space-3);
+  justify-content: center;
+  align-items: center;
+}
+
+.buttonCancel {
+  background: var(--color-gray-400);
+  color: var(--color-white);
+  border: none;
+  padding: var(--space-3) var(--space-6);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  min-width: 120px;
+  transition: all 0.2s ease;
+}
+
+.buttonCancel:hover {
+  background: var(--color-gray-450);
+}
+
+.buttonConfirm {
+  background: var(--color-danger-bright);
+  color: var(--color-white);
+  border: none;
+  padding: var(--space-3) var(--space-6);
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: var(--font-size-md);
+  font-weight: 600;
+  min-width: 120px;
+  transition: all 0.2s ease;
+}
+
+.buttonConfirm:hover {
+  background: var(--color-danger);
+}
+
+@media (min-width: 769px) {
+  .container {
+    max-width: 700px;
+    margin: var(--space-8) auto;
+    padding: var(--space-7);
+  }
+
+  .card,
+  .detailCard {
+    padding: var(--space-4);
+  }
+
+  .detailActions {
+    justify-content: flex-end;
+  }
+}

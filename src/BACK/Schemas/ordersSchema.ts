@@ -72,12 +72,21 @@ export const OrderDetailLineSchema = z.object({
   descProducto: z.string(),
   cantidadProd: z.number().int(),
   precioUnitario: z.number(),
+  precioProducto: z.number(),
   subtotal: z.number(),
+});
+
+// CUU2.4 CA 6.a - sucursal de retiro del pedido
+export const OrderSucursalSchema = z.object({
+  codSucursal: z.string(),
+  calle: z.string(),
+  altura: z.number(),
 });
 
 export const OrderDetailResponseSchema = z.object({
   nroOrden: z.string(),
   fechaPedido: z.union([z.string(), z.date()]),
+  horaPedido: z.union([z.string(), z.date()]),
   estadoPedido: z.string(),
   metodoPago: z.string().nullable(),
   precioTotalSinDesc: z.number(),
@@ -86,7 +95,27 @@ export const OrderDetailResponseSchema = z.object({
   nombreEncargado: z.string().nullable(),
   apellidoEncargado: z.string().nullable(),
   telefonoEncargado: z.string().nullable(),
+  sucursal: OrderSucursalSchema.nullable(),
   lineas: z.array(OrderDetailLineSchema),
+});
+
+// CUU2.4 paso 1 - listado de pedidos realizados por el cliente
+export const OrderMisPedidosItemSchema = z.object({
+  nroOrden: z.string(),
+  fechaPedido: z.union([z.string(), z.date()]),
+  horaPedido: z.union([z.string(), z.date()]),
+  estadoPedido: z.string(),
+  metodoPago: z.string().nullable(),
+  precioTotalSinDesc: z.number(),
+  precioTotalConDesc: z.number().nullable(),
+});
+
+export const OrderMisPedidosResponseSchema = z.array(OrderMisPedidosItemSchema);
+
+// CUU2.4 paso 3 - resultado de la cancelación
+export const OrderCancelResponseSchema = z.object({
+  nroOrden: z.string(),
+  estadoPedido: z.string(),
 });
 
 export type CobroPedidoInput = z.infer<typeof CobroPedidoInputSchema>;

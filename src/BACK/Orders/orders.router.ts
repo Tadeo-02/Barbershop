@@ -40,6 +40,15 @@ router.post(
   controller.confirmarCompra,
 );
 
+// CUU2.4 paso 1 - listado de pedidos del cliente (ruta fija antes de /:nroOrden)
+router.get(
+  "/mis-pedidos",
+  authMiddleware,
+  requireRole("client"),
+  userLimiter,
+  controller.misPedidos,
+);
+
 // CUU2.2 - obtener el pedido para el checkout
 router.get(
   "/:nroOrden",
@@ -63,6 +72,18 @@ router.put(
     body: CobroPedidoInputSchema,
   }),
   controller.cobrarPedido,
+);
+
+// CUU2.4 paso 3 - cancelar pedido
+router.put(
+  "/:nroOrden/cancelar",
+  authMiddleware,
+  csrfProtection,
+  requireRole("client"),
+  userModificationLimiter,
+  standardDeduplication,
+  validateRequest({ params: OrderNroOrdenParamSchema }),
+  controller.cancelarPedido,
 );
 
 export default router;
