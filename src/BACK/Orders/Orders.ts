@@ -1,10 +1,15 @@
-﻿// CUU2.1 Seleccionar productos - backend Orders
+﻿// CUU2.1 Seleccionar productos / CUU2.2 Cobrar pedido - backend Orders
 import { prisma, DatabaseError, sanitizeInput } from "../base/Base";
 import logger from "../lib/logger";
 import { parseValidatedInput } from "../lib/zodHelpers";
-import { OrderResumenInputSchema } from "../Schemas/ordersSchema";
+import {
+  CobroPedidoInputSchema,
+  OrderResumenInputSchema,
+  type CobroPedidoInput,
+} from "../Schemas/ordersSchema";
 import { findByIdWithCategory } from "../users/Users";
 import { calcularSubtotal, calcularTotales, ESTADOS } from "../lib/pedidos";
+import { solicitarCobro } from "../lib/billeteraVirtual";
 
 type LineaInput = { codProducto: string; cantidad: number };
 
@@ -159,5 +164,167 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
       "Error confirming pedido",
     );
     throw new DatabaseError("Error al confirmar la compra");
+  }
+};
+
+// CUU2.2 - obtener detalle del pedido para la pantalla de cobro
+export const obtenerPedido = async (nroOrden: string, codCliente: string) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const sanitizedCodCliente = sanitizeInput(codCliente);
+
+  try {
+    const pedido = await prisma.pedido.findUnique({
+      where: { nroOrden: sanitizedNroOrden },
+      include: {
+        lineasPedido: {
+          include: { producto: true },
+        },
+      },
+    });
+
+    if (!pedido) {
+      throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
+    }
+
+    // CUU2.2 - el pedido debe pertenecer al cliente autenticado
+    if (pedido.codCliente !== sanitizedCodCliente) {
+      throw new DatabaseError("Acceso denegado", "FORBIDDEN");
+    }
+
+    return {
+      nroOrden: pedido.nroOrden,
+      fechaPedido: pedido.fechaPedido,
+      estadoPedido: pedido.estadoPedido,
+      metodoPago: pedido.metodoPago,
+      precioTotalSinDesc: pedido.precioTotalSinDesc,
+      precioTotalConDesc: pedido.precioTotalConDesc,
+      codSucursal: pedido.codSucursal,
+      nombreEncargado: pedido.nombreEncargado,
+      apellidoEncargado: pedido.apellidoEncargado,
+      telefonoEncargado: pedido.telefonoEncargado,
+      lineas: pedido.lineasPedido.map((linea) => ({
+        codProducto: linea.codProducto,
+        nombreProducto: linea.producto.nombreProducto,
+        descProducto: linea.producto.descProducto,
+        cantidadProd: linea.cantidadProd,
+        precioUnitario: linea.precioUnitario,
+        subtotal: linea.subtotal,
+      })),
+    };
+  } catch (error) {
+    if (error instanceof DatabaseError) throw error;
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error fetching pedido",
+    );
+    throw new DatabaseError("Error al obtener el pedido");
+  }
+};
+
+// CUU2.2 pasos 2-4 / CA 3.a.1 - cobrar pedido Pendiente del cliente
+export const cobrarPedido = async (
+  nroOrden: string,
+  codCliente: string,
+  datos: CobroPedidoInput,
+) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const sanitizedCodCliente = sanitizeInput(codCliente);
+  const validated = parseValidatedInput(CobroPedidoInputSchema, datos);
+
+  try {
+    const pedido = await prisma.pedido.findUnique({
+      where: { nroOrden: sanitizedNroOrden },
+    });
+
+    if (!pedido) {
+      throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
+    }
+
+    // CUU2.2 - solo el dueño del pedido puede cobrarlo
+    if (pedido.codCliente !== sanitizedCodCliente) {
+      throw new DatabaseError("Acceso denegado", "FORBIDDEN");
+    }
+
+    // CUU2.2 precondición / RN15 - el pedido debe estar Pendiente
+    if (pedido.estadoPedido !== ESTADOS.PENDIENTE) {
+      throw new DatabaseError(
+        "El pedido ya no se encuentra en estado Pendiente",
+        "NOT_PENDING",
+      );
+    }
+
+    // CUU2.2 paso 1 - la sucursal de retiro debe existir y estar activa
+    const sucursal = await prisma.sucursales.findUnique({
+      where: { codSucursal: sanitizeInput(validated.codSucursal) },
+    });
+
+    if (!sucursal || sucursal.activo !== 1) {
+      throw new DatabaseError(
+        "La sucursal seleccionada no está disponible",
+        "BRANCH_INVALID",
+      );
+    }
+
+    const datosSeleccion = {
+      codSucursal: sucursal.codSucursal,
+      metodoPago: validated.metodoPago,
+      nombreEncargado: sanitizeInput(validated.nombreEncargado),
+      apellidoEncargado: sanitizeInput(validated.apellidoEncargado),
+      telefonoEncargado: sanitizeInput(validated.telefonoEncargado),
+    };
+
+    // CUU2.2 pasos 2-3 - registrar sucursal, encargado y método de pago
+    await prisma.pedido.update({
+      where: { nroOrden: sanitizedNroOrden },
+      data: datosSeleccion,
+    });
+
+    // CUU2.2 CA 3.a.1 - Efectivo: queda Pendiente hasta que el barbero cobre
+    if (validated.metodoPago === "Efectivo") {
+      return {
+        nroOrden: sanitizedNroOrden,
+        estadoPedido: ESTADOS.PENDIENTE,
+        metodoPago: validated.metodoPago,
+      };
+    }
+
+    // CUU2.2 paso 4 / RN17 - se cobra el total con descuento si existe
+    const monto = pedido.precioTotalConDesc ?? pedido.precioTotalSinDesc;
+    const resultadoCobro = await solicitarCobro({
+      nroOrden: sanitizedNroOrden,
+      monto,
+    });
+
+    // CUU2.2 paso 4 - la billetera rechazó el cobro; el pedido sigue Pendiente
+    if (!resultadoCobro.aprobado) {
+      throw new DatabaseError(
+        "El pago fue rechazado por la billetera virtual",
+        "PAYMENT_REJECTED",
+      );
+    }
+
+    // CUU2.2 paso 4 - cobro aprobado: pedido Pagado
+    await prisma.pedido.update({
+      where: { nroOrden: sanitizedNroOrden },
+      data: { estadoPedido: ESTADOS.PAGADO },
+    });
+
+    logger.info(
+      { nroOrden: sanitizedNroOrden, referencia: resultadoCobro.referencia },
+      "Pedido paid with billetera virtual (CUU2.2)",
+    );
+
+    return {
+      nroOrden: sanitizedNroOrden,
+      estadoPedido: ESTADOS.PAGADO,
+      metodoPago: validated.metodoPago,
+    };
+  } catch (error) {
+    if (error instanceof DatabaseError) throw error;
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error charging pedido",
+    );
+    throw new DatabaseError("Error al cobrar el pedido");
   }
 };
