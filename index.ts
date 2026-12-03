@@ -1,4 +1,4 @@
-import "dotenv/config"; // Load environment variables from .env
+﻿import "dotenv/config"; // Load environment variables from .env
 import logger from "./src/BACK/lib/logger";
 import express from "express";
 import methodOverride from "method-override";
@@ -29,6 +29,7 @@ import appointmentsRouter from "./src/BACK/Appointments/appointments.router";
 import typeOfHaircutRouter from "./src/BACK/Admin/typeOfHaircut/typeOfHaircut.router";
 import billingRouter from "./src/BACK/billing/billing.router";
 import availabilityRouter from "./src/BACK/Availability/availability.router";
+import productsRouter from "./src/BACK/Admin/products/products.router";
 
 const app = express();
 
@@ -70,7 +71,7 @@ app.use(
   }),
 );
 
-// CORS error handler — return 403 JSON instead of crashing into 500
+// CORS error handler - return 403 JSON instead of crashing into 500
 app.use((err: Error, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (err.message === "Not allowed by CORS") {
     return res.status(403).json({ message: "Origen no permitido por CORS" });
@@ -107,6 +108,7 @@ app.use("/sucursales", branchesRouter);
 app.use("/turnos", appointmentsRouter);
 app.use("/availability", availabilityRouter);
 app.use("/facturacion", billingRouter);
+app.use("/productos", productsRouter);
 
 // Root route
 app.get("/", (_req, res) => {
@@ -142,3 +144,4 @@ app.listen(PORT, () => {
     "Server running",
   );
 });
+

@@ -1,4 +1,4 @@
-import { defineConfig } from "vitest/config";
+﻿import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
@@ -35,6 +35,8 @@ export default defineConfig({
       "/sucursales": "http://localhost:3001",
       "/horarios": "http://localhost:3001",
       "/facturacion": "http://localhost:3001",
+      "/productos": "http://localhost:3001",
     },
   },
 });
+

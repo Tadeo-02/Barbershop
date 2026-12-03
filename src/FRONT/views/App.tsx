@@ -1,4 +1,4 @@
-import "./App.css";
+﻿import "./App.css";
 // General Components
 import Login from "./pages/Auth/login.tsx";
 import CreateUser from "./pages/Auth/createUser.tsx";
@@ -50,6 +50,9 @@ import CreateTypeOfHaircut from "./pages/Admin/typeOfHaircut/createTypeOfHaircut
 import UpdateTypeOfHaircut from "./pages/Admin/typeOfHaircut/updateTypeOfHaircut.tsx";
 import IndexClients from "./pages/Admin/clients/indexClients.tsx";
 import RentabilityByBranch from "./pages/Admin/RentabilityByBranch.tsx";
+import IndexProducts from "./pages/Admin/products/indexProducts.tsx";
+import CreateProducts from "./pages/Admin/products/createProducts.tsx";
+import UpdateProducts from "./pages/Admin/products/updateProducts.tsx";
 
 function App() {
   return (
@@ -326,6 +329,32 @@ function App() {
                   </ProtectedRoute>
                 }
               />
+
+              {/* Admin - Products */}
+              <Route
+                path="/Admin/ProductsPage"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <IndexProducts />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/Admin/ProductsPage/createProducts"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <CreateProducts />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/Admin/ProductsPage/updateProducts/:codProducto"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <UpdateProducts />
+                  </ProtectedRoute>
+                }
+              />
               {/* Login and Signup */}
               <Route path="/login" element={<Login />} />
               <Route path="/signUp" element={<CreateUser />} />
@@ -378,3 +407,4 @@ function App() {
 }
 
 export default App;
+
