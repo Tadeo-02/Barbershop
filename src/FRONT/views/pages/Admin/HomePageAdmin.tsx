@@ -1,4 +1,4 @@
-import styles from "./HomePageAdmin.module.css";
+﻿import styles from "./HomePageAdmin.module.css";
 import { Link } from "react-router-dom";
 
 function HomePageAdmin() {
@@ -48,7 +48,7 @@ function HomePageAdmin() {
           className={`${styles.dashboardCard} ${styles.haircutCard}`}
         >
           <div className={styles.cardIcon}>
-            <img 
+            <img
               src="/images/iconoCorte.png"
               alt="Icono Tipos de Corte"
               className={styles.cardIcon}
@@ -58,13 +58,13 @@ function HomePageAdmin() {
           <p>Gestionar tipos de cortes disponibles</p>
         </Link>
 
-        {/* Botón para Sucursales (cuarto botón) */}
+        {/* Botón para Sucursales */}
         <Link
           to="/Admin/BranchesPage"
           className={`${styles.dashboardCard} ${styles.branchesCard}`}
         >
           <div className={styles.cardIcon}>
-            <img 
+            <img
               src="/images/iconoSucursalBarber.jpg"
               className={styles.cardIcon}
               alt="Icono Sucursales"
@@ -80,7 +80,7 @@ function HomePageAdmin() {
           className={`${styles.dashboardCard} ${styles.clientsCard}`}
         >
           <div className={styles.cardIcon}>
-            <img 
+            <img
               src="/images/iconoCliente2.png"
               className={styles.cardIcon}
               alt="Icono Clientes"
@@ -96,7 +96,7 @@ function HomePageAdmin() {
           className={`${styles.dashboardCard} ${styles.rentabilityCard}`}
         >
           <div className={styles.cardIcon}>
-            <img 
+            <img
               src="/images/iconoRentabilidad.png"
               alt="Icono Rentabilidad"
               className={styles.cardIcon}
@@ -105,9 +105,26 @@ function HomePageAdmin() {
           <h3>Rentabilidad</h3>
           <p>Listado de rentabilidad por sucursal</p>
         </Link>
+
+        {/* Botón para Productos */}
+        <Link
+          to="/Admin/ProductsPage"
+          className={`${styles.dashboardCard} ${styles.productsCard}`}
+        >
+          <div className={styles.cardIcon}>
+            <img
+              src="/images/iconoProducto.svg"
+              alt="Icono Productos"
+              className={styles.cardIcon}
+            />
+          </div>
+          <h3>Productos</h3>
+          <p>Gestionar productos de la barbería</p>
+        </Link>
       </div>
     </div>
   );
 }
 
 export default HomePageAdmin;
+
