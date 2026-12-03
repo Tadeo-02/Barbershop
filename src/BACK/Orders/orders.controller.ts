@@ -3,12 +3,50 @@ import { Request, Response } from "express";
 import { DatabaseError } from "../base/Base";
 import { sanitizeOutput } from "../middleware/zodValidation";
 import {
+  OrderCobroResponseSchema,
   OrderConfirmResponseSchema,
+  OrderDetailResponseSchema,
   OrderResumenResponseSchema,
 } from "../Schemas/ordersSchema";
-import { createDataResponse, createErrorResponse, getErrorMessage } from "../lib/backendResponse";
+import {
+  createDataResponse,
+  createErrorResponse,
+  getErrorMessage,
+  type BackendErrorType,
+} from "../lib/backendResponse";
 
 const serverError = (message: string) => createErrorResponse(message, "server_error");
+
+// CUU2.2 - traducir errores de dominio de pedidos a respuestas HTTP
+const handleOrderError = (error: unknown, res: Response, fallback: string) => {
+  if (error instanceof DatabaseError) {
+    const statusByCode: Record<string, number> = {
+      NOT_FOUND: 404,
+      FORBIDDEN: 403,
+      NOT_PENDING: 409,
+      BRANCH_INVALID: 400,
+      PAYMENT_REJECTED: 402,
+    };
+    const typeByCode: Record<string, BackendErrorType> = {
+      NOT_FOUND: "not_found",
+      FORBIDDEN: "forbidden",
+    };
+    const status = error.code ? statusByCode[error.code] ?? 400 : 400;
+
+    // CUU2.2 paso 4 - pago rechazado por la billetera virtual
+    res
+      .status(status)
+      .json(
+        createErrorResponse(
+          error.message,
+          error.code ? typeByCode[error.code] ?? "validation_error" : "validation_error",
+        ),
+      );
+    return;
+  }
+
+  res.status(500).json(serverError(getErrorMessage(error, fallback)));
+};
 
 // CUU2.1 paso 3 - POST /pedidos/resumen
 export const resumen = async (req: Request, res: Response): Promise<void> => {
@@ -55,5 +93,44 @@ export const confirmarCompra = async (req: Request, res: Response): Promise<void
       return;
     }
     res.status(500).json(serverError(getErrorMessage(error, "Error al confirmar la compra")));
+  }
+};
+
+// CUU2.2 - GET /pedidos/:nroOrden
+export const obtenerPedido = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const codCliente = req.user?.codUsuario;
+    if (!codCliente) {
+      res.status(401).json(createErrorResponse("No autenticado", "unauthorized"));
+      return;
+    }
+
+    const { nroOrden } = req.params;
+    const result = await model.obtenerPedido(nroOrden, codCliente);
+    const safeResult = sanitizeOutput(OrderDetailResponseSchema, result);
+    res.status(200).json(createDataResponse(safeResult));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al obtener el pedido");
+  }
+};
+
+// CUU2.2 pasos 2-4 - PUT /pedidos/:nroOrden/cobro
+export const cobrarPedido = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const codCliente = req.user?.codUsuario;
+    if (!codCliente) {
+      res.status(401).json(createErrorResponse("No autenticado", "unauthorized"));
+      return;
+    }
+
+    const { nroOrden } = req.params;
+    const result = await model.cobrarPedido(nroOrden, codCliente, req.body);
+    const safeResult = sanitizeOutput(OrderCobroResponseSchema, result);
+    const message =
+      result.estadoPedido === "Pagado" ? "Pedido pagado con Éxito" : undefined;
+
+    res.status(200).json(createDataResponse(safeResult, message));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al cobrar el pedido");
   }
 };

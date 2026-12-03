@@ -1,0 +1,332 @@
+.container {
+  max-width: 100%;
+  margin: var(--space-5) 0;
+  padding: 15px;
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 25px var(--shadow-sm);
+}
+
+.title {
+  font-size: 1.7rem;
+  color: var(--color-gray-950);
+  text-align: center;
+  margin-bottom: var(--space-4);
+  font-weight: 700;
+}
+
+.loading,
+.empty {
+  text-align: center;
+  color: var(--color-gray-450);
+  padding: 20px;
+}
+
+.summary,
+.section {
+  background: var(--color-surface-light-1);
+  border: 1px solid var(--color-gray-100);
+  border-radius: 8px;
+  padding: 12px;
+  margin-bottom: var(--space-4);
+}
+
+.sectionTitle {
+  margin: 0 0 10px;
+  font-size: 1.1rem;
+  color: var(--color-gray-700);
+}
+
+.summaryList {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.summaryLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 1px solid var(--color-gray-100);
+  padding-bottom: 8px;
+}
+
+.summaryLine:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.summaryInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.productName {
+  font-weight: 700;
+  color: var(--color-gray-700);
+}
+
+.productMeta {
+  color: var(--color-gray-450);
+  font-size: 0.9rem;
+}
+
+.subtotal {
+  color: var(--color-gray-700);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.totals {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-gray-100);
+  display: grid;
+  gap: 6px;
+}
+
+.totalLine,
+.totalLineStrong {
+  display: flex;
+  justify-content: space-between;
+  color: var(--color-gray-700);
+}
+
+.totalLineStrong {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+
+.form {
+  display: grid;
+  gap: 0;
+}
+
+.branchList,
+.paymentOptions {
+  display: grid;
+  gap: 10px;
+}
+
+.branchItem,
+.paymentOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--color-white);
+  border: 2px solid var(--color-gray-100);
+  border-radius: 8px;
+  padding: 12px;
+  cursor: pointer;
+  transition:
+    border-color 0.2s ease,
+    background-color 0.2s ease;
+}
+
+.branchItem:hover,
+.paymentOption:hover {
+  border-color: var(--color-primary);
+}
+
+.branchItem:has(input:checked),
+.paymentOption:has(input:checked) {
+  border-color: var(--color-primary);
+  background: var(--color-surface-light-3);
+}
+
+.branchItem input,
+.paymentOption input {
+  margin-top: 4px;
+  accent-color: var(--color-primary);
+  flex-shrink: 0;
+}
+
+.branchInfo,
+.paymentOption span {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.branchName,
+.paymentName {
+  font-weight: 700;
+  color: var(--color-gray-700);
+}
+
+.branchAddress,
+.paymentHint {
+  color: var(--color-gray-450);
+  font-size: 0.9rem;
+}
+
+.fieldGrid {
+  display: grid;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.field label {
+  color: var(--color-gray-700);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.field input {
+  width: 100%;
+  padding: 10px 12px;
+  border: 2px solid var(--color-gray-125);
+  border-radius: 8px;
+  font-size: 1rem;
+  box-sizing: border-box;
+}
+
+.field input:focus {
+  outline: none;
+  border-color: var(--color-primary);
+}
+
+.error {
+  color: var(--color-danger);
+  font-size: 0.85rem;
+  margin: 6px 0 0;
+}
+
+.confirmButton,
+.copyButton,
+.ordersLink {
+  border: none;
+  border-radius: 8px;
+  font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  text-decoration: none;
+}
+
+.confirmButton {
+  width: 100%;
+  padding: 14px;
+  background: var(--color-success);
+  color: var(--color-white);
+  font-size: 1rem;
+}
+
+.confirmButton:hover:not(:disabled) {
+  background: var(--color-success-mid);
+}
+
+.confirmButton:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.successCard {
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.orderNumberBox {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  background: var(--color-surface-light-1);
+  border: 1px solid var(--color-gray-100);
+  border-radius: 10px;
+  padding: 18px 12px;
+  text-align: center;
+}
+
+.orderNumberLabel {
+  color: var(--color-gray-450);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  font-size: 0.8rem;
+}
+
+.orderNumber {
+  color: var(--color-gray-950);
+  font-size: 1.1rem;
+  word-break: break-all;
+}
+
+.copyButton {
+  padding: 9px 14px;
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-size: 0.9rem;
+}
+
+.copyButton:hover {
+  background: var(--color-blue-dark);
+}
+
+.successRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  background: var(--color-surface-light-1);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.successLabel {
+  color: var(--color-gray-450);
+  font-weight: 600;
+}
+
+.successValue {
+  color: var(--color-gray-700);
+  font-weight: 700;
+}
+
+.legend {
+  margin: 0;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--color-surface-light-3);
+  color: var(--color-gray-700);
+  font-weight: 600;
+  text-align: center;
+}
+
+.ordersLink {
+  display: block;
+  padding: 12px;
+  background: var(--color-primary);
+  color: var(--color-white);
+  font-size: 1rem;
+}
+
+.ordersLink:hover {
+  background: var(--color-blue-dark);
+}
+
+@media (min-width: 769px) {
+  .container {
+    max-width: 800px;
+    margin: var(--space-8) auto;
+    padding: var(--space-7);
+  }
+
+  .fieldGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .field:last-child {
+    grid-column: 1 / -1;
+  }
+}

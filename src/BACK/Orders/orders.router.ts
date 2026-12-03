@@ -4,9 +4,16 @@ import { authMiddleware } from "../middleware/authMiddleware";
 import { csrfProtection } from "../middleware/csrf";
 import { requireRole } from "../middleware/roleMiddleware";
 import { userLimiter, userModificationLimiter } from "../middleware/rateLimiter";
-import { strictDeduplication } from "../middleware/deduplication";
+import {
+  standardDeduplication,
+  strictDeduplication,
+} from "../middleware/deduplication";
 import { validateRequest } from "../middleware/zodValidation";
-import { OrderResumenInputSchema } from "../Schemas/ordersSchema";
+import {
+  CobroPedidoInputSchema,
+  OrderNroOrdenParamSchema,
+  OrderResumenInputSchema,
+} from "../Schemas/ordersSchema";
 
 const router: Router = Router();
 
@@ -31,6 +38,31 @@ router.post(
   strictDeduplication,
   validateRequest({ body: OrderResumenInputSchema }),
   controller.confirmarCompra,
+);
+
+// CUU2.2 - obtener el pedido para el checkout
+router.get(
+  "/:nroOrden",
+  authMiddleware,
+  requireRole("client"),
+  userLimiter,
+  validateRequest({ params: OrderNroOrdenParamSchema }),
+  controller.obtenerPedido,
+);
+
+// CUU2.2 pasos 2-4 - cobrar pedido
+router.put(
+  "/:nroOrden/cobro",
+  authMiddleware,
+  csrfProtection,
+  requireRole("client"),
+  userModificationLimiter,
+  standardDeduplication,
+  validateRequest({
+    params: OrderNroOrdenParamSchema,
+    body: CobroPedidoInputSchema,
+  }),
+  controller.cobrarPedido,
 );
 
 export default router;

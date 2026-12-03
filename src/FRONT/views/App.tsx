@@ -23,7 +23,7 @@ import ScheduleByBranch from "./pages/Client/ScheduleByBranch.tsx";
 import ClientAppointments from "./pages/Client/ClientAppointments.tsx";
 import Products from "./pages/Client/Products.tsx";
 import Cart from "./pages/Client/Cart.tsx";
-import CheckoutPlaceholder from "./pages/Client/CheckoutPlaceholder.tsx";
+import Checkout from "./pages/Client/Checkout.tsx";
 import Orders from "./pages/Client/Orders.tsx";
 import ShowCategories from "./pages/Admin/categories/showCategories.tsx";
 
@@ -120,7 +120,7 @@ function App() {
                 path="/client/checkout/:nroOrden"
                 element={
                   <ProtectedRoute allowedRoles={["client"]}>
-                    <CheckoutPlaceholder />
+                    <Checkout />
                   </ProtectedRoute>
                 }
               />

@@ -31,3 +31,62 @@ export const OrderResumenResponseSchema = z.object({
 export const OrderConfirmResponseSchema = z.object({
   nroOrden: z.string(),
 });
+
+// CUU2.2 - Datos de cobro del pedido
+export const OrderNroOrdenParamSchema = z.object({
+  nroOrden: z.string().min(1, "Número de orden es requerido"),
+});
+
+export const CobroPedidoInputSchema = z.object({
+  codSucursal: z.string().min(1, "Sucursal es requerida"),
+  metodoPago: z.enum(["Billetera virtual", "Efectivo"], {
+    message: "Método de pago inválido",
+  }),
+  nombreEncargado: z
+    .string()
+    .trim()
+    .min(1, "Nombre del encargado es requerido")
+    .max(50, "Nombre no puede tener más de 50 caracteres"),
+  apellidoEncargado: z
+    .string()
+    .trim()
+    .min(1, "Apellido del encargado es requerido")
+    .max(50, "Apellido no puede tener más de 50 caracteres"),
+  telefonoEncargado: z
+    .string()
+    .trim()
+    .min(1, "Teléfono del encargado es requerido")
+    .max(20, "Teléfono no puede tener más de 20 caracteres"),
+});
+
+export const OrderCobroResponseSchema = z.object({
+  nroOrden: z.string(),
+  estadoPedido: z.string(),
+  metodoPago: z.string(),
+});
+
+// CUU2.2 / CUU2.4 - Detalle del pedido para checkout y consultas
+export const OrderDetailLineSchema = z.object({
+  codProducto: z.string(),
+  nombreProducto: z.string(),
+  descProducto: z.string(),
+  cantidadProd: z.number().int(),
+  precioUnitario: z.number(),
+  subtotal: z.number(),
+});
+
+export const OrderDetailResponseSchema = z.object({
+  nroOrden: z.string(),
+  fechaPedido: z.union([z.string(), z.date()]),
+  estadoPedido: z.string(),
+  metodoPago: z.string().nullable(),
+  precioTotalSinDesc: z.number(),
+  precioTotalConDesc: z.number().nullable(),
+  codSucursal: z.string().nullable(),
+  nombreEncargado: z.string().nullable(),
+  apellidoEncargado: z.string().nullable(),
+  telefonoEncargado: z.string().nullable(),
+  lineas: z.array(OrderDetailLineSchema),
+});
+
+export type CobroPedidoInput = z.infer<typeof CobroPedidoInputSchema>;
