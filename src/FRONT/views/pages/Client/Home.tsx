@@ -232,17 +232,23 @@ useEffect(() => {
               Bienvenido a tu barbería de confianza
             </p>
           </div>
-          <button
-            type="button"
-            className={styles.primaryButton}
-            onClick={handleSolicitarTurno}
-          >
-            <FaRegCalendarAlt
-              className={styles.buttonIcon}
-              aria-hidden="true"
-            />
-            Solicitar Turno
-          </button>
+          <div className={styles.welcomeActions}>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={handleSolicitarTurno}
+            >
+              <FaRegCalendarAlt className={styles.buttonIcon} aria-hidden="true" />
+              Solicitar Turno
+            </button>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              onClick={() => navigate("/client/products")}
+            >
+              Comprar productos
+            </button>
+          </div>
         </div>
       </section>
 

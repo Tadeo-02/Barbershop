@@ -491,3 +491,6 @@ body {
     padding: var(--space-2) 18px;
   }
 }
+
+.welcomeActions { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+@media (min-width: 769px) { .welcomeActions { flex-direction: row; width: auto; } .welcomeActions .primaryButton { width: auto; min-width: 180px; } }

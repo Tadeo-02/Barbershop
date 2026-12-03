@@ -9,6 +9,7 @@ import Footer from "./components/Footer.tsx";
 import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
 import { Toaster } from "react-hot-toast";
 import { AuthProvider } from "./components/user/AuthContext.tsx";
+import { CartProvider } from "./components/cart/CartContext.tsx";
 import ProtectedRoute from "./components/ProtectedRoute.tsx";
 import { AutoRedirect } from "./components/Redirect.tsx";
 import LandingPage from "./pages/LandingPage.tsx";
@@ -20,6 +21,10 @@ import Branches from "./pages/Client/Branches.tsx";
 import BarbersByBranch from "./pages/Client/BarbersByBranch.tsx";
 import ScheduleByBranch from "./pages/Client/ScheduleByBranch.tsx";
 import ClientAppointments from "./pages/Client/ClientAppointments.tsx";
+import Products from "./pages/Client/Products.tsx";
+import Cart from "./pages/Client/Cart.tsx";
+import CheckoutPlaceholder from "./pages/Client/CheckoutPlaceholder.tsx";
+import Orders from "./pages/Client/Orders.tsx";
 import ShowCategories from "./pages/Admin/categories/showCategories.tsx";
 
 // Barber
@@ -57,6 +62,7 @@ import UpdateProducts from "./pages/Admin/products/updateProducts.tsx";
 function App() {
   return (
     <AuthProvider>
+      <CartProvider>
       <Router>
         <div className="appContainer">
           <Header />
@@ -90,6 +96,40 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={["client"]}>
                     <ClientAppointments />
+                  </ProtectedRoute>
+                }
+              />
+              {/* CUU2.1 - Productos y Carrito */}
+              <Route
+                path="/client/products"
+                element={
+                  <ProtectedRoute allowedRoles={["client"]}>
+                    <Products />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/client/cart"
+                element={
+                  <ProtectedRoute allowedRoles={["client"]}>
+                    <Cart />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="/client/checkout/:nroOrden"
+                element={
+                  <ProtectedRoute allowedRoles={["client"]}>
+                    <CheckoutPlaceholder />
+                  </ProtectedRoute>
+                }
+              />
+              {/* CUU2.4 - Mis pedidos */}
+              <Route
+                path="/client/orders"
+                element={
+                  <ProtectedRoute allowedRoles={["client"]}>
+                    <Orders />
                   </ProtectedRoute>
                 }
               />
@@ -402,9 +442,11 @@ function App() {
           />
         </div>
       </Router>
+      </CartProvider>
     </AuthProvider>
   );
 }
 
 export default App;
+
 

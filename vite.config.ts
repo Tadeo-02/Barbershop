@@ -36,7 +36,9 @@ export default defineConfig({
       "/horarios": "http://localhost:3001",
       "/facturacion": "http://localhost:3001",
       "/productos": "http://localhost:3001",
+      "/pedidos": "http://localhost:3001",
     },
   },
 });
+
 

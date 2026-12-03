@@ -30,6 +30,7 @@ import typeOfHaircutRouter from "./src/BACK/Admin/typeOfHaircut/typeOfHaircut.ro
 import billingRouter from "./src/BACK/billing/billing.router";
 import availabilityRouter from "./src/BACK/Availability/availability.router";
 import productsRouter from "./src/BACK/Admin/products/products.router";
+import ordersRouter from "./src/BACK/Orders/orders.router";
 
 const app = express();
 
@@ -109,6 +110,7 @@ app.use("/turnos", appointmentsRouter);
 app.use("/availability", availabilityRouter);
 app.use("/facturacion", billingRouter);
 app.use("/productos", productsRouter);
+app.use("/pedidos", ordersRouter);
 
 // Root route
 app.get("/", (_req, res) => {
@@ -144,4 +146,5 @@ app.listen(PORT, () => {
     "Server running",
   );
 });
+
 

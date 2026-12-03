@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { FaBars } from "react-icons/fa";
+import { FaBars, FaShoppingCart } from "react-icons/fa";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "./user/AuthContext.tsx";
+import { useCart } from "./cart/CartContext.tsx";
 import styles from "./header.module.css";
 import { isAbortError, useAbortController } from "./shared/useAbortController";
 import { apiFetch } from "../lib/apiFetch";
@@ -10,6 +11,7 @@ import { readJsonSafely } from "../lib/apiResponse";
 function Header() {
   const [open, setOpen] = useState(false);
   const { user, userType, logout, isAuthenticated } = useAuth();
+  const { totalItems } = useCart(); // CUU2.1 - contador carrito
   const navigate = useNavigate();
   const [clientCategory, setClientCategory] = useState<string | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -121,6 +123,12 @@ function Header() {
 
         {/* right button */}
         <div className={styles.menuButton}>
+          {isAuthenticated && userType === "client" && (
+            <Link to="/client/cart" className={styles.cartButton} aria-label="Carrito">
+              <FaShoppingCart />
+              {totalItems > 0 && <span className={styles.cartBadge}>{totalItems}</span>}
+            </Link>
+          )}
           <button
             className={styles.button}
             onClick={toggleMenu}
@@ -237,6 +245,20 @@ function Header() {
                               className={styles.menuIcon}
                             />
                             <span className={styles.menuLabel}>Mis Turnos</span>
+                          </Link>
+                        </li>
+                        <li className={styles.menuItem}>
+                          <Link
+                            to="/client/orders"
+                            onClick={closeMenu}
+                            className={styles.menuLink}
+                          >
+                            <img
+                              src="/images/calendar.png"
+                              alt="Mis Pedidos"
+                              className={styles.menuIcon}
+                            />
+                            <span className={styles.menuLabel}>Mis Pedidos</span>
                           </Link>
                         </li>
                       </>
