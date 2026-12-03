@@ -1,0 +1,27 @@
+﻿.container { max-width: 100%; margin: var(--space-5) 0; padding: 15px; background: var(--color-white); border-radius: var(--radius-md); box-shadow: 0 10px 25px var(--shadow-sm); }
+.title { font-size: 1.7rem; color: var(--color-gray-950); text-align: center; margin-bottom: var(--space-4); font-weight: 700; }
+.list { list-style: none; padding: 0; display: grid; gap: 10px; }
+.row { background: var(--color-surface-light-1); border: 1px solid var(--color-gray-100); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.info { display: flex; flex-direction: column; gap: 2px; }
+.name { font-weight: 700; color: var(--color-gray-700); }
+.desc { color: var(--color-gray-450); font-size: 0.9rem; }
+.meta { color: var(--color-gray-600); font-size: 0.9rem; }
+.actions { display: flex; gap: 8px; align-items: center; }
+.qtyInput { width: 72px; padding: 8px; border: 2px solid var(--color-gray-125); border-radius: 8px; }
+.remove { padding: 8px 12px; border: none; border-radius: 8px; background: var(--color-danger); color: #fff; cursor: pointer; font-weight: 600; }
+.remove:hover { background: var(--color-danger-mid); }
+.totals { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--color-gray-100); display: grid; gap: 6px; }
+.totalLine, .totalLineStrong { display: flex; justify-content: space-between; color: var(--color-gray-700); }
+.totalLineStrong { font-weight: 700; font-size: 1.05rem; }
+.confirmButton { width: 100%; margin-top: 16px; padding: 12px; border: none; border-radius: 8px; background: var(--color-success); color: #fff; font-size: 1rem; font-weight: 700; cursor: pointer; }
+.confirmButton:hover:not(:disabled) { background: var(--color-success-mid); }
+.confirmButton:disabled { opacity: 0.6; cursor: not-allowed; }
+.empty { text-align: center; color: var(--color-gray-450); padding: 20px; }
+@media (min-width: 769px) { .row { flex-direction: row; justify-content: space-between; align-items: center; } }
+
+.qtyControl { display: inline-flex; align-items: center; gap: 4px; }
+.qtyBtn { width: 32px; height: 32px; border: 1px solid var(--color-gray-200, #ccc); border-radius: 6px; background: var(--color-white, #fff); color: var(--color-gray-700); font-size: 1rem; font-weight: 700; cursor: pointer; line-height: 1; }
+.qtyBtn:hover:not(:disabled) { background: var(--color-surface-light-1); }
+.qtyBtn:disabled { opacity: 0.45; cursor: not-allowed; }
+.totalsRefreshing { opacity: 0.6; transition: opacity 0.2s; }
+.refreshHint { font-size: 0.8rem; color: var(--color-gray-450); text-align: right; }
