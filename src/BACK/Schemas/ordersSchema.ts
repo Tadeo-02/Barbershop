@@ -85,7 +85,7 @@ export const OrderDetailLineSchema = z.object({
   subtotal: z.number(),
 });
 
-// CUU2.4 CA 6.a - sucursal de retiro del pedido
+// CUU2.4 paso 2 - sucursal de retiro del pedido
 export const OrderSucursalSchema = z.object({
   codSucursal: z.string(),
   calle: z.string(),
@@ -118,8 +118,6 @@ export const OrderMisPedidosItemSchema = z.object({
   precioTotalSinDesc: z.number(),
   precioTotalConDesc: z.number().nullable(),
 });
-
-export const OrderMisPedidosResponseSchema = z.array(OrderMisPedidosItemSchema);
 
 // CUU2.4 paso 3 - resultado de la cancelación
 export const OrderCancelResponseSchema = z.object({

@@ -18,23 +18,23 @@ Estamos agregando al sistema de turnos de Mecha's Barbershop un carrito de compr
 - sanitizeOutput(schema, data) envuelve automáticamente los arrays con z.array: pasale siempre el schema de UN elemento, nunca z.array(...). Si no, la validación falla con "expected array, received object".
 
 ## Modelo de datos (Prisma, MySQL, PK UUID como el resto)
-Imitá el estilo de `Turno`/`Categoria` (`@id @default(dbgenerated("(uuid())")) @db.VarChar(36)`, `@@map`, índices de FK). Los clientes y barberos son `usuarios` (no hay tablas Cliente/Barbero).
+Imitá el estilo de `Turno`/`Categoria` (`@id @default(dbgenerated("(uuid())")) @db.VarChar(36)`, `@@map`, índices de FK). Los clientes y barberos son `usuarios` (no hay tablas Cliente/Barbero). Excepción: `Pedido.nroOrden` NO es UUID; es un código corto único de 6 caracteres (RN7).
 
 - Producto (tabla `productos`): codProducto, nombreProducto, descProducto, precioProducto (Float), stockProducto (Int).
-- Pedido (tabla `pedidos`): nroOrden (UUID), fechaPedido (Date), horaPedido (Time), estadoPedido (String 20), metodoPago (String 20, opcional hasta el checkout), precioTotalSinDesc (Float), precioTotalConDesc (Float, opcional), codCliente (FK usuarios), codSucursal (FK sucursales, opcional hasta el checkout), nombreEncargado, apellidoEncargado, telefonoEncargado (opcionales hasta el checkout).
+- Pedido (tabla `pedidos`): nroOrden (código corto de 6 caracteres, alfabeto sin 0/1/I/L/O, se muestra `ABC-123`), fechaPedido (Date), horaPedido (Time), estadoPedido (String 20), metodoPago (String 20, opcional hasta el checkout), precioTotalSinDesc (Float), precioTotalConDesc (Float, opcional), codCliente (FK usuarios), codSucursal (FK sucursales, opcional hasta el checkout), nombreEncargado, apellidoEncargado, telefonoEncargado (opcionales hasta el checkout).
 - LineaPedido (tabla `lineas_pedido`): codLineaPedido (UUID), nroOrden (FK), codProducto (FK), cantidadProd (Int), precioUnitario (Float, precio al momento de la compra), subtotal (Float). Unique(nroOrden, codProducto).
 
 ## Estados y transiciones del pedido
 Estados: "Pendiente", "Pagado", "Cancelado", "Retirado".
 - Pendiente -> Pagado: billetera virtual aprueba el cobro (CUU2.2) o el barbero cobra en efectivo (CUU2.3 CA 1.a).
-- Pendiente o Pagado -> Cancelado: cliente (CUU2.4), barbero (CUU2.3 CA 1.b) o vencimiento a 7 días hábiles (CUR02 6.a).
+- Pendiente o Pagado -> Cancelado: cliente (CUU2.4), barbero (CUU2.3 CA 1.b) o vencimiento a 7 días hábiles (CUR02 6.a). La cancelación automática corre al iniciar el backend y cada 60 minutos; la consulta usa un corte conservador de 9 días calendario y luego confirma con `estaVencido`.
 - Pagado -> Retirado: barbero (CUU2.3 paso 2). Un pedido solo se retira si está Pagado.
 - Cancelado y Retirado son finales.
 Efectivo: el pedido queda Pendiente con metodoPago "Efectivo" hasta que el barbero cobra.
 Al confirmar la compra se descuenta el stock; al cancelar se devuelve.
 
 ## Reglas de negocio aplicables
-RN7 (nroOrden codifica el pedido), RN12 (turnos y pedidos son independientes), RN15 (estados), RN16 (un pedido tiene uno o más productos), RN17 (total = suma de productos menos descuento de categoría), RN23 (un cliente Vetado SI puede comprar), RN25 (Premium: 10% en productos), RN29 (plazo de retiro: 7 días hábiles).
+RN7 (nroOrden codifica el pedido: se implementó como código corto único de 6 caracteres, no UUID), RN12 (turnos y pedidos son independientes), RN15 (estados), RN16 (un pedido tiene uno o más productos), RN17 (total = suma de productos menos descuento de categoría), RN23 (un cliente Vetado SI puede comprar), RN25 (Premium: 10% en productos), RN29 (plazo de retiro: 7 días hábiles).
 
 ## Mensajes exactos (de los diccionarios de datos)
 - CUU2.1: "Cambio realizado con éxito" (al modificar cantidad). Sin stock: "No hay productos disponibles".
@@ -55,11 +55,12 @@ CUU2.1: GUI2.1.1 Seleccionar Productos, GUI2.1.2 Listado Pedido, GUI2.1.3 Pedido
 - Admin: CRUD /productos (rol admin). GET /productos para cualquier usuario autenticado.
 - Cliente: POST /pedidos/resumen (paso 3, no persiste), POST /pedidos (confirmar compra), PUT /pedidos/:nroOrden/cobro, GET /pedidos/mis-pedidos, GET /pedidos/:nroOrden, PUT /pedidos/:nroOrden/cancelar.
 - Barbero: GET /pedidos/retiro/:nroOrden, PUT /pedidos/:nroOrden/cobro-efectivo, PUT /pedidos/:nroOrden/retirar, PUT /pedidos/:nroOrden/cancelar.
-- Admin: POST /pedidos/vencidos/cancelar (disparo manual de la cancelación automática).
+- Admin: GET /pedidos/registro (registro de solo lectura, filtros `estado` y `codSucursal`), POST /pedidos/vencidos/cancelar (disparo manual de la cancelación automática).
 Declará en el router las rutas fijas (`/mis-pedidos`, `/resumen`, `/retiro/...`, `/vencidos/...`) ANTES que las rutas con `/:nroOrden`.
 Respuestas con los helpers de `src/BACK/lib/backendResponse.ts`.
 
 ## Rutas del frontend
 - Cliente: /client/products, /client/cart, /client/checkout/:nroOrden, /client/orders, /client/orders/:nroOrden.
 - Barbero: /Barber/Orders. Admin: /Admin/ProductsPage (+ create y update como las otras páginas de Admin).
-- Navegación: botón "Comprar productos" en el Home del cliente junto a "Solicitar turno"; ícono de carrito con contador en el Header (solo cliente); "Mis Pedidos" en el menú del Header (cliente); tarjeta "Retiro de pedidos" en HomePageBarber; tarjeta "Productos" en HomePageAdmin.
+- Navegación: botón "Comprar productos" en el Home del cliente junto a "Solicitar turno"; ícono de carrito con contador en el Header (solo cliente); "Mis Pedidos" en el menú del Header (cliente); tarjeta "Retiro de pedidos" en HomePageBarber; tarjeta "Productos" en HomePageAdmin; tarjeta "Pedidos" en HomePageAdmin (registro de solo lectura + botón de vencidos).
+- Documentación: `docs/TRAZABILIDAD_CARRITO.md` contiene la matriz pasos/CA/RN/mensajes/API.

@@ -27,7 +27,7 @@ The app deploys as **two independent services** on separate hosts:
 - **Build:** `pnpm run build`
 - **Start:** serve `dist/` with any static host (nginx, Vercel, Netlify, etc.)
 - **All API calls** go through `src/FRONT/views/lib/apiFetch.ts`, which prepends `import.meta.env.VITE_API_URL` (default `""` for dev proxy). Set `VITE_API_URL=https://your-backend.onrender.com` in the frontend's `.env` for production.
-- **Vite proxy** (dev only): routes matching `/appointments`, `/turnos`, `/availability`, `/tipoCortes`, `/categorias`, `/usuarios`, `/login`, `/sucursales`, `/horarios`, `/facturacion` → `http://localhost:3001`
+- **Vite proxy** (dev only): routes matching `/appointments`, `/turnos`, `/availability`, `/tipoCortes`, `/categorias`, `/usuarios`, `/login`, `/sucursales`, `/horarios`, `/facturacion`, `/productos`, `/pedidos` → `http://localhost:3001`
 
 ## Architecture
 - **Backend entrypoint:** `index.ts` (tsconfig.backend.json, CommonJS/mixed, Express 5)
