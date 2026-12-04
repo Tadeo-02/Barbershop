@@ -31,6 +31,7 @@ import billingRouter from "./src/BACK/billing/billing.router";
 import availabilityRouter from "./src/BACK/Availability/availability.router";
 import productsRouter from "./src/BACK/Admin/products/products.router";
 import ordersRouter from "./src/BACK/Orders/orders.router";
+import { cancelarPedidosVencidos } from "./src/BACK/Orders/Orders";
 
 const app = express();
 
@@ -140,11 +141,28 @@ app.use(
 
 const PORT = process.env.PORT || 3001;
 
+// CUR02 CA 6.a.1 / RN29 - cancelar pedidos no retirados en 7 días hábiles
+const ejecutarCancelacionPedidosVencidos = async (): Promise<void> => {
+  try {
+    const resultado = await cancelarPedidosVencidos();
+    logger.info(resultado, "Cancelación automática de pedidos vencidos");
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error al cancelar pedidos vencidos",
+    );
+  }
+};
+
 app.listen(PORT, () => {
   logger.info(
     { port: PORT, nodeEnv: process.env.NODE_ENV || "development" },
     "Server running",
   );
+  void ejecutarCancelacionPedidosVencidos();
+  setInterval(() => {
+    void ejecutarCancelacionPedidosVencidos();
+  }, 60 * 60 * 1000).unref();
 });
 
 

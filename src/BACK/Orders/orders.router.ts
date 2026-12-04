@@ -12,6 +12,7 @@ import { validateRequest } from "../middleware/zodValidation";
 import {
   CobroPedidoInputSchema,
   OrderNroOrdenParamSchema,
+  OrderRegistroQuerySchema,
   OrderResumenInputSchema,
 } from "../Schemas/ordersSchema";
 
@@ -47,6 +48,27 @@ router.get(
   requireRole("client"),
   userLimiter,
   controller.misPedidos,
+);
+
+// Soporte administrativo - registro de pedidos (ruta fija antes de /:nroOrden)
+router.get(
+  "/registro",
+  authMiddleware,
+  requireRole("admin"),
+  userLimiter,
+  validateRequest({ query: OrderRegistroQuerySchema }),
+  controller.registro,
+);
+
+// CUR02 CA 6.a.1 / RN29 - cancelar pedidos no retirados a tiempo (ruta fija)
+router.post(
+  "/vencidos/cancelar",
+  authMiddleware,
+  csrfProtection,
+  requireRole("admin"),
+  userModificationLimiter,
+  standardDeduplication,
+  controller.cancelarPedidosVencidos,
 );
 
 // CUU2.3 paso 1 - buscar pedido para retiro (ruta fija antes de /:nroOrden)

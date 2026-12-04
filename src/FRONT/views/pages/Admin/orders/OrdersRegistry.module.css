@@ -1,0 +1,293 @@
+/* Soporte administrativo - registro de pedidos */
+.container {
+  max-width: 100%;
+  margin: var(--space-5) 0;
+  padding: 15px;
+  background: var(--color-white);
+  border-radius: var(--radius-md);
+  box-shadow: 0 10px 25px var(--shadow-sm);
+}
+
+.header {
+  text-align: center;
+  margin-bottom: var(--space-4);
+}
+
+.title {
+  font-size: 1.7rem;
+  color: var(--color-gray-950);
+  margin: 0;
+  font-weight: 700;
+}
+
+.subtitle {
+  margin: var(--space-1) 0 0;
+  color: var(--color-gray-450);
+  font-size: 0.95rem;
+}
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.filters {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.filterGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.filterLabel {
+  font-weight: 600;
+  color: var(--color-gray-450);
+  font-size: 0.9rem;
+}
+
+.select,
+.input {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--color-gray-100);
+  border-radius: 8px;
+  font-size: 0.95rem;
+  color: var(--color-gray-700);
+  background: var(--color-white);
+  box-sizing: border-box;
+}
+
+.input {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.select:focus,
+.input:focus {
+  outline: none;
+  border-color: var(--color-primary-hover);
+  box-shadow: 0 0 0 4px rgba(var(--color-primary-hover-rgb), 0.08);
+}
+
+.cancelVencidosButton {
+  width: 100%;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 8px;
+  background-color: var(--color-danger-bright);
+  color: var(--color-white);
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 0.2s,
+    transform 0.2s;
+}
+
+.cancelVencidosButton:hover:not(:disabled) {
+  background-color: var(--color-danger);
+  transform: translateY(-2px);
+}
+
+.cancelVencidosButton:disabled {
+  background-color: var(--color-gray-150);
+  cursor: not-allowed;
+  opacity: 0.6;
+  transform: none;
+}
+
+.loading,
+.empty,
+.error {
+  text-align: center;
+  padding: 24px 8px;
+}
+
+.loading,
+.empty {
+  color: var(--color-gray-450);
+}
+
+.error {
+  color: var(--color-danger);
+  font-weight: 600;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.card {
+  background: var(--color-surface-light-1);
+  border: 1px solid var(--color-gray-100);
+  border-radius: 8px;
+  padding: 12px;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.12s ease;
+}
+
+.card:hover {
+  border-color: var(--color-primary);
+  box-shadow: 0 6px 15px rgba(var(--shadow-color), 0.05);
+}
+
+.cardHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.orderNumber {
+  color: var(--color-gray-950);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  word-break: break-all;
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+  font-size: 0.95rem;
+  color: var(--color-gray-700);
+}
+
+.label {
+  color: var(--color-gray-450);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.limit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.statusBadge,
+.vencidoBadge {
+  color: var(--color-white);
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.statusPendiente {
+  background-color: var(--color-warning-alt-2);
+}
+
+.statusPagado {
+  background-color: var(--color-success-bright);
+}
+
+.statusCancelado {
+  background-color: var(--color-danger-bright);
+}
+
+.statusRetirado {
+  background-color: var(--color-primary-hover);
+}
+
+.vencidoBadge {
+  background-color: var(--color-danger);
+}
+
+.totals {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-gray-100);
+  display: grid;
+  gap: 6px;
+}
+
+.totalStrong {
+  color: var(--color-gray-950);
+  font-weight: 700;
+}
+
+.products {
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--color-gray-100);
+  padding-top: var(--space-2);
+}
+
+.productsSummary {
+  cursor: pointer;
+  color: var(--color-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.productList {
+  list-style: none;
+  padding: var(--space-2) 0 0;
+  margin: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.productLine {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.95rem;
+  color: var(--color-gray-700);
+}
+
+.quantity {
+  color: var(--color-gray-450);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+@media (min-width: 769px) {
+  .container {
+    max-width: 900px;
+    margin: var(--space-8) auto;
+    padding: var(--space-7);
+  }
+
+  .card {
+    padding: var(--space-4);
+  }
+
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .toolbar {
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: space-between;
+  }
+
+  .filters {
+    flex: 1;
+  }
+
+  .cancelVencidosButton {
+    width: auto;
+    min-width: 220px;
+    flex-shrink: 0;
+  }
+}

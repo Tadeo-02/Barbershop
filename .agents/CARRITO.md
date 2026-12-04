@@ -15,6 +15,7 @@ Estamos agregando al sistema de turnos de Mecha's Barbershop un carrito de compr
 - No ejecutes SQL ni migraciones contra la base sin preguntarme. Generá el SQL y decime qué comandos correr.
 - Al terminar cada tarea corré `pnpm run lint` y `pnpm run build` y corregí lo que falle. No hagas commits.
 - Si algo no está definido, elegí la opción más simple y listala al final bajo "Supuestos".
+- sanitizeOutput(schema, data) envuelve automáticamente los arrays con z.array: pasale siempre el schema de UN elemento, nunca z.array(...). Si no, la validación falla con "expected array, received object".
 
 ## Modelo de datos (Prisma, MySQL, PK UUID como el resto)
 Imitá el estilo de `Turno`/`Categoria` (`@id @default(dbgenerated("(uuid())")) @db.VarChar(36)`, `@@map`, índices de FK). Los clientes y barberos son `usuarios` (no hay tablas Cliente/Barbero).

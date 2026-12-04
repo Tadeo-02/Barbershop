@@ -16,7 +16,14 @@ const BASE_BUTTON_STYLE: React.CSSProperties = {
   cursor: "pointer",
   fontSize: "16px",
   fontWeight: "600",
+  flex: "1 1 0",
   minWidth: "120px",
+  minHeight: "48px",
+  display: "inline-flex",
+  alignItems: "center",
+  justifyContent: "center",
+  textAlign: "center",
+  boxSizing: "border-box",
   transition: "all 0.2s ease",
 };
 
@@ -54,9 +61,22 @@ export const showConfirmActionToast = ({
             display: "flex",
             gap: "12px",
             justifyContent: "center",
-            alignItems: "center",
+            alignItems: "stretch",
+            width: "100%",
           }}
         >
+          <button
+            onClick={() => toast.dismiss(t.id)}
+            style={{ ...BASE_BUTTON_STYLE, background: "var(--color-gray-400)" }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.background = "var(--color-gray-450)";
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.background = "var(--color-gray-400)";
+            }}
+          >
+            {cancelLabel}
+          </button>
           <button
             onClick={() => {
               toast.dismiss(t.id);
@@ -71,18 +91,6 @@ export const showConfirmActionToast = ({
             }}
           >
             {confirmLabel}
-          </button>
-          <button
-            onClick={() => toast.dismiss(t.id)}
-            style={{ ...BASE_BUTTON_STYLE, background: "var(--color-gray-400)" }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = "var(--color-gray-450)";
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = "var(--color-gray-400)";
-            }}
-          >
-            {cancelLabel}
           </button>
         </div>
       </div>

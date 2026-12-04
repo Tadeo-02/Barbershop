@@ -579,8 +579,16 @@ h2 {
   color: var(--color-success-mid);
 }
 
+.ordersCard .cardIcon {
+  color: var(--color-primary);
+}
+
 @media (min-width: 769px) {
   .productsCard:hover {
     border-color: var(--color-success-mid);
+  }
+
+  .ordersCard:hover {
+    border-color: var(--color-primary);
   }
 }

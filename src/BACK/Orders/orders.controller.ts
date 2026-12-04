@@ -10,7 +10,9 @@ import {
   OrderMisPedidosItemSchema,
   OrderPickupActionResponseSchema,
   OrderPickupDetailResponseSchema,
+  OrderRegistroItemSchema,
   OrderResumenResponseSchema,
+  OrderVencidosResponseSchema,
 } from "../Schemas/ordersSchema";
 import {
   createDataResponse,
@@ -163,6 +165,23 @@ export const misPedidos = async (req: Request, res: Response): Promise<void> => 
   }
 };
 
+// Soporte administrativo - registro de pedidos
+export const registro = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const { estado, codSucursal } = req.query as {
+      estado?: string;
+      codSucursal?: string;
+    };
+    const result = await model.registroPedidos({ estado, codSucursal });
+    // sanitizeOutput envuelve el array automáticamente; usar el schema del item
+    // evita validar una lista de listas.
+    const safeResult = sanitizeOutput(OrderRegistroItemSchema, result);
+    res.status(200).json(createDataResponse(safeResult));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al obtener el registro de pedidos");
+  }
+};
+
 // CUU2.3 paso 1 - GET /pedidos/retiro/:nroOrden
 export const obtenerPedidoRetiro = async (
   req: Request,
@@ -267,5 +286,21 @@ export const cancelarPedido = async (
       .json(createDataResponse(safeResult, "Pedido cancelado con Éxito"));
   } catch (error: unknown) {
     handleOrderError(error, res, "Error al cancelar el pedido");
+  }
+};
+
+// CUR02 CA 6.a.1 / RN29 - POST /pedidos/vencidos/cancelar
+export const cancelarPedidosVencidos = async (
+  _req: Request,
+  res: Response,
+): Promise<void> => {
+  try {
+    const result = await model.cancelarPedidosVencidos();
+    const safeResult = sanitizeOutput(OrderVencidosResponseSchema, result);
+    res
+      .status(200)
+      .json(createDataResponse(safeResult, "Pedidos vencidos procesados"));
+  } catch (error: unknown) {
+    handleOrderError(error, res, "Error al cancelar los pedidos vencidos");
   }
 };

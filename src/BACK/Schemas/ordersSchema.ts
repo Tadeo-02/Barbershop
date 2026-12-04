@@ -127,6 +127,51 @@ export const OrderCancelResponseSchema = z.object({
   estadoPedido: z.string(),
 });
 
+// CUR02 CA 6.a.1 / RN29 - resultado de cancelar pedidos vencidos
+export const OrderVencidosResponseSchema = z.object({
+  canceladas: z.number().int(),
+  errores: z.number().int(),
+});
+
+// Soporte administrativo - registro de pedidos
+export const OrderRegistroQuerySchema = z.object({
+  estado: z
+    .enum(["Pendiente", "Pagado", "Cancelado", "Retirado"])
+    .optional(),
+  codSucursal: z.string().trim().min(1).optional(),
+});
+
+export const OrderRegistroClienteSchema = z.object({
+  dni: z.string(),
+  nombre: z.string(),
+  apellido: z.string(),
+});
+
+export const OrderRegistroSucursalSchema = z.object({
+  codSucursal: z.string(),
+  nombre: z.string(),
+  calle: z.string(),
+  altura: z.number(),
+});
+
+export const OrderRegistroLineaSchema = z.object({
+  nombreProducto: z.string(),
+  cantidadProd: z.number().int(),
+});
+
+export const OrderRegistroItemSchema = z.object({
+  nroOrden: z.string(),
+  fechaPedido: z.union([z.string(), z.date()]),
+  horaPedido: z.union([z.string(), z.date()]),
+  estadoPedido: z.string(),
+  metodoPago: z.string().nullable(),
+  precioTotalSinDesc: z.number(),
+  precioTotalConDesc: z.number().nullable(),
+  cliente: OrderRegistroClienteSchema,
+  sucursal: OrderRegistroSucursalSchema.nullable(),
+  lineas: z.array(OrderRegistroLineaSchema),
+});
+
 // CUU2.3 paso 1 - datos del cliente que retira el pedido
 export const OrderPickupClienteSchema = z.object({
   dni: z.string(),

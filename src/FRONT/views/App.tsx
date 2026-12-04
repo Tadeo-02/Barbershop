@@ -59,6 +59,7 @@ import RentabilityByBranch from "./pages/Admin/RentabilityByBranch.tsx";
 import IndexProducts from "./pages/Admin/products/indexProducts.tsx";
 import CreateProducts from "./pages/Admin/products/createProducts.tsx";
 import UpdateProducts from "./pages/Admin/products/updateProducts.tsx";
+import OrdersRegistry from "./pages/Admin/orders/OrdersRegistry.tsx";
 
 function App() {
   return (
@@ -409,6 +410,16 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={["admin"]}>
                     <UpdateProducts />
+                  </ProtectedRoute>
+                }
+              />
+
+              {/* Soporte administrativo - registro de pedidos */}
+              <Route
+                path="/Admin/OrdersPage"
+                element={
+                  <ProtectedRoute allowedRoles={["admin"]}>
+                    <OrdersRegistry />
                   </ProtectedRoute>
                 }
               />

@@ -13,6 +13,7 @@ import {
   calcularSubtotal,
   calcularTotales,
   ESTADOS,
+  estaVencido,
   generarNroOrden,
   puedeCancelar,
   puedeRetirar,
@@ -594,6 +595,70 @@ export const misPedidos = async (codCliente: string) => {
   }
 };
 
+// Soporte administrativo - registro de pedidos
+export const registroPedidos = async (filtros: {
+  estado?: string;
+  codSucursal?: string;
+}) => {
+  const where: { estadoPedido?: string; codSucursal?: string } = {};
+
+  if (filtros.estado) {
+    where.estadoPedido = filtros.estado;
+  }
+
+  if (filtros.codSucursal) {
+    where.codSucursal = sanitizeInput(filtros.codSucursal);
+  }
+
+  try {
+    const pedidos = await prisma.pedido.findMany({
+      where,
+      orderBy: [{ fechaPedido: "desc" }, { horaPedido: "desc" }],
+      take: 200,
+      include: {
+        usuarios: true,
+        sucursales: true,
+        lineasPedido: {
+          include: { producto: true },
+        },
+      },
+    });
+
+    return pedidos.map((pedido) => ({
+      nroOrden: pedido.nroOrden,
+      fechaPedido: pedido.fechaPedido,
+      horaPedido: pedido.horaPedido,
+      estadoPedido: pedido.estadoPedido,
+      metodoPago: pedido.metodoPago,
+      precioTotalSinDesc: pedido.precioTotalSinDesc,
+      precioTotalConDesc: pedido.precioTotalConDesc,
+      cliente: {
+        dni: pedido.usuarios.dni,
+        nombre: pedido.usuarios.nombre,
+        apellido: pedido.usuarios.apellido,
+      },
+      sucursal: pedido.sucursales
+        ? {
+            codSucursal: pedido.sucursales.codSucursal,
+            nombre: pedido.sucursales.nombre,
+            calle: pedido.sucursales.calle,
+            altura: pedido.sucursales.altura,
+          }
+        : null,
+      lineas: pedido.lineasPedido.map((linea) => ({
+        nombreProducto: linea.producto.nombreProducto,
+        cantidadProd: linea.cantidadProd,
+      })),
+    }));
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error fetching registro de pedidos",
+    );
+    throw new DatabaseError("Error al obtener el registro de pedidos");
+  }
+};
+
 // CUU2.4 pasos 3 y 4 / CA 2.a.1 / CA 3.a.1 - cancelar un pedido
 export const cancelarPedido = async (
   nroOrden: string,
@@ -695,4 +760,56 @@ export const cancelarPedido = async (
     );
     throw new DatabaseError("Error al cancelar el pedido");
   }
+};
+
+// CUR02 CA 6.a.1 - cliente no retiró en el tiempo estipulado
+// RN29 - el plazo de retiro es de 7 días hábiles
+export const cancelarPedidosVencidos = async (): Promise<{
+  canceladas: number;
+  errores: number;
+}> => {
+  const hoy = ahoraArgentina().fecha;
+  // Corte conservador: 7 días hábiles equivalen al menos a 9 días calendario.
+  const fechaCorte = new Date(hoy);
+  fechaCorte.setUTCDate(fechaCorte.getUTCDate() - 9);
+
+  const candidatos = await prisma.pedido.findMany({
+    where: {
+      estadoPedido: { in: [ESTADOS.PENDIENTE, ESTADOS.PAGADO] },
+      fechaPedido: { lte: fechaCorte },
+    },
+    select: { nroOrden: true, fechaPedido: true },
+  });
+
+  let canceladas = 0;
+  let errores = 0;
+
+  for (const pedido of candidatos) {
+    // CUR02 CA 6.a.1 - cliente no retiró en el tiempo estipulado
+    // RN29 - solo se cancela si pasó el plazo de 7 días hábiles
+    if (!estaVencido(pedido.fechaPedido, hoy)) {
+      continue;
+    }
+
+    try {
+      await cancelarPedido(pedido.nroOrden, { tipo: "system" });
+      canceladas += 1;
+    } catch (error) {
+      // El pedido cambió de estado entre la consulta y la cancelación: se omite
+      if (error instanceof DatabaseError && error.code === "ALREADY_FINAL") {
+        continue;
+      }
+
+      errores += 1;
+      logger.error(
+        {
+          nroOrden: pedido.nroOrden,
+          error: error instanceof Error ? error.message : "Unknown error",
+        },
+        "Error cancelling vencido pedido",
+      );
+    }
+  }
+
+  return { canceladas, errores };
 };

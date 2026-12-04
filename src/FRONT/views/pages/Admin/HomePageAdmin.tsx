@@ -121,6 +121,22 @@ function HomePageAdmin() {
           <h3>Productos</h3>
           <p>Gestionar productos de la barbería</p>
         </Link>
+
+        {/* Soporte administrativo - registro de pedidos */}
+        <Link
+          to="/Admin/OrdersPage"
+          className={`${styles.dashboardCard} ${styles.ordersCard}`}
+        >
+          <div className={styles.cardIcon}>
+            <img
+              src="/images/iconoTurno.png"
+              alt="Icono Pedidos"
+              className={styles.cardIcon}
+            />
+          </div>
+          <h3>Pedidos</h3>
+          <p>Consultar el registro de pedidos</p>
+        </Link>
       </div>
     </div>
   );
