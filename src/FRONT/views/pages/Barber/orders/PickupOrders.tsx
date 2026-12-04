@@ -16,6 +16,10 @@ import {
 import { handleAbortOrConnectionError } from "../../../lib/toastUtils";
 import { ensureAuthenticatedUser } from "../../../lib/authUtils";
 import { formatDate, formatTime } from "../../../utils/dateUtils";
+import {
+  formatearNroOrden,
+  normalizarNroOrden,
+} from "../../../../../BACK/lib/pedidos";
 import styles from "./PickupOrders.module.css";
 
 type PickupLinea = {
@@ -190,7 +194,8 @@ const PickupOrders = () => {
   };
 
   const buscarPedido = () => {
-    const nroOrden = nroOrdenInput.replace(/\s+/g, "");
+    // RN7 - el barbero puede tipear el código con o sin guion, en minúsculas
+    const nroOrden = normalizarNroOrden(nroOrdenInput);
     if (!nroOrden) {
       toast.error("Ingresá un número de orden", {
         id: BUSCAR_TOAST_ID,
@@ -341,7 +346,7 @@ const PickupOrders = () => {
           className={styles.searchInput}
           value={nroOrdenInput}
           onChange={(event) => setNroOrdenInput(event.target.value)}
-          placeholder="Pegá el número de orden"
+          placeholder="Ej: K7M-4QX"
           autoComplete="off"
         />
         <button
@@ -360,7 +365,9 @@ const PickupOrders = () => {
       {pedido ? (
         <section className={styles.detailCard}>
           <div className={styles.cardHeader}>
-            <span className={styles.orderNumber}>{pedido.nroOrden}</span>
+            <span className={styles.orderNumber}>
+              {formatearNroOrden(pedido.nroOrden)}
+            </span>
           </div>
 
           <div className={styles.row}>

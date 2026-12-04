@@ -63,7 +63,10 @@
 
 .orderNumber {
   color: var(--color-gray-950);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1.05rem;
   font-weight: 700;
+  letter-spacing: 0.16em;
   word-break: break-all;
 }
 

@@ -12,7 +12,12 @@ import {
   isAbortError,
   useAbortController,
 } from "../../components/shared/useAbortController";
-import { fechaLimiteRetiro } from "../../../../BACK/lib/pedidos";
+import {
+  esNroOrdenValido,
+  fechaLimiteRetiro,
+  formatearNroOrden,
+  normalizarNroOrden,
+} from "../../../../BACK/lib/pedidos";
 import type { Sucursal } from "../../../types/branch";
 import styles from "./Checkout.module.css";
 
@@ -118,6 +123,8 @@ const OrderSummary = ({ pedido }: { pedido: PedidoDetalle }) => (
 
 const Checkout = () => {
   const { nroOrden } = useParams<{ nroOrden: string }>();
+  const nroOrdenNormalizado = nroOrden ? normalizarNroOrden(nroOrden) : "";
+  const nroOrdenValido = esNroOrdenValido(nroOrdenNormalizado);
   const navigate = useNavigate();
   const { user } = useAuth();
   const { renew, abort } = useAbortController();
@@ -144,8 +151,8 @@ const Checkout = () => {
   });
 
   useEffect(() => {
-    if (!nroOrden) {
-      toast.error("Pedido no encontrado");
+    if (!nroOrdenValido) {
+      toast.error("Número de orden inválido");
       navigate("/client/orders", { replace: true });
       return;
     }
@@ -155,9 +162,12 @@ const Checkout = () => {
     const cargar = async () => {
       try {
         // CUU2.2 - cargar el pedido a cobrar
-        const pedidoRes = await apiFetch(`/pedidos/${nroOrden}`, {
-          signal: controller.signal,
-        });
+        const pedidoRes = await apiFetch(
+          `/pedidos/${nroOrdenNormalizado}`,
+          {
+            signal: controller.signal,
+          },
+        );
         const pedidoData = await readJsonSafely(pedidoRes);
 
         if (!pedidoRes.ok) {
@@ -239,14 +249,14 @@ const Checkout = () => {
     void cargar();
 
     return abort;
-  }, [nroOrden, navigate, renew, abort, reset, getValues]);
+  }, [nroOrdenNormalizado, nroOrdenValido, navigate, renew, abort, reset, getValues]);
 
   const onSubmit = async (values: CheckoutForm) => {
-    if (!nroOrden) return;
+    if (!nroOrdenValido) return;
 
     try {
       // CUU2.2 pasos 2-4 - confirmar el cobro del pedido
-      const res = await apiFetch(`/pedidos/${nroOrden}/cobro`, {
+      const res = await apiFetch(`/pedidos/${nroOrdenNormalizado}/cobro`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(values),
@@ -282,7 +292,9 @@ const Checkout = () => {
   const copiarNroOrden = async () => {
     if (!resultado) return;
     try {
-      await navigator.clipboard.writeText(resultado.nroOrden);
+      await navigator.clipboard.writeText(
+        formatearNroOrden(resultado.nroOrden),
+      );
       toast.success("Número de orden copiado");
     } catch {
       toast.error("No se pudo copiar el número de orden");
@@ -318,7 +330,9 @@ const Checkout = () => {
 
           <div className={styles.orderNumberBox}>
             <span className={styles.orderNumberLabel}>Nro. de orden</span>
-            <strong className={styles.orderNumber}>{resultado.nroOrden}</strong>
+            <strong className={styles.orderNumber}>
+              {formatearNroOrden(resultado.nroOrden)}
+            </strong>
             <button
               type="button"
               className={styles.copyButton}

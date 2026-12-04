@@ -1,5 +1,9 @@
 ﻿// CUU2.1 - Schemas de pedidos/carrito
 import { z } from "zod";
+import {
+  esNroOrdenValido,
+  normalizarNroOrden,
+} from "../lib/pedidos";
 
 export const OrderLineInputSchema = z.object({
   codProducto: z.string().min(1, "Código de producto es requerido"),
@@ -32,9 +36,14 @@ export const OrderConfirmResponseSchema = z.object({
   nroOrden: z.string(),
 });
 
-// CUU2.2 - Datos de cobro del pedido
+// CUU2.2 / RN7 - código corto de pedido, se acepta con o sin guion y se normaliza
 export const OrderNroOrdenParamSchema = z.object({
-  nroOrden: z.string().min(1, "Número de orden es requerido"),
+  nroOrden: z
+    .string()
+    .transform((nroOrden) => normalizarNroOrden(nroOrden))
+    .refine((nroOrden) => esNroOrdenValido(nroOrden), {
+      message: "Número de orden inválido",
+    }),
 });
 
 export const CobroPedidoInputSchema = z.object({

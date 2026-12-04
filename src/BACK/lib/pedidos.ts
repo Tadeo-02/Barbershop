@@ -1,5 +1,45 @@
 ﻿// CUU2.1-CUU2.4 - Logica de dominio de pedidos y carrito
 
+// RN7 - nroOrden codifica el pedido
+export const ALFABETO_NRO_ORDEN = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+export const LARGO_NRO_ORDEN = 6;
+export const NRO_ORDEN_REGEX = new RegExp(
+  `^[${ALFABETO_NRO_ORDEN}]{${LARGO_NRO_ORDEN}}$`,
+);
+
+// RN7 - nroOrden codifica el pedido
+export const generarNroOrden = (): string => {
+  const { randomInt } = (
+    globalThis as unknown as {
+      process: {
+        getBuiltinModule: (id: string) => {
+          randomInt: (max: number) => number;
+        };
+      };
+    }
+  ).process.getBuiltinModule("crypto");
+
+  let nroOrden = "";
+  for (let i = 0; i < LARGO_NRO_ORDEN; i += 1) {
+    nroOrden += ALFABETO_NRO_ORDEN[randomInt(ALFABETO_NRO_ORDEN.length)];
+  }
+  return nroOrden;
+};
+
+// RN7 - nroOrden codifica el pedido
+export const normalizarNroOrden = (input: string): string =>
+  input.replace(/[\s-]/g, "").toUpperCase();
+
+// RN7 - nroOrden codifica el pedido
+export const formatearNroOrden = (nroOrden: string): string => {
+  const normalizado = normalizarNroOrden(nroOrden);
+  return `${normalizado.slice(0, 3)}-${normalizado.slice(3)}`;
+};
+
+// RN7 - nroOrden codifica el pedido
+export const esNroOrdenValido = (nroOrden: string): boolean =>
+  NRO_ORDEN_REGEX.test(nroOrden);
+
 export const ESTADOS = {
   PENDIENTE: "Pendiente",
   PAGADO: "Pagado",

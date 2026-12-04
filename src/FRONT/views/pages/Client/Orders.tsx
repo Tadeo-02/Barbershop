@@ -15,7 +15,12 @@ import {
 } from "../../lib/apiResponse";
 import { handleAbortOrConnectionError } from "../../lib/toastUtils";
 import { formatDate, formatTime } from "../../utils/dateUtils";
-import { fechaLimiteRetiro } from "../../../../BACK/lib/pedidos";
+import {
+  esNroOrdenValido,
+  fechaLimiteRetiro,
+  formatearNroOrden,
+  normalizarNroOrden,
+} from "../../../../BACK/lib/pedidos";
 import styles from "./Orders.module.css";
 
 type PedidoItem = {
@@ -86,7 +91,7 @@ const pagaAlRetirar = (pedido: PedidoItem): boolean =>
 
 const copiarNroOrden = async (nroOrden: string) => {
   try {
-    await navigator.clipboard.writeText(nroOrden);
+    await navigator.clipboard.writeText(formatearNroOrden(nroOrden));
     toast.success("Número de orden copiado");
   } catch {
     toast.error("No se pudo copiar el número de orden");
@@ -192,7 +197,9 @@ const OrdersList = () => {
           {pedidos.map((pedido) => (
             <li key={pedido.nroOrden} className={styles.card}>
               <div className={styles.cardHeader}>
-                <span className={styles.orderNumber}>{pedido.nroOrden}</span>
+                <span className={styles.orderNumber}>
+                  {formatearNroOrden(pedido.nroOrden)}
+                </span>
                 <button
                   type="button"
                   className={styles.copyButton}
@@ -262,6 +269,8 @@ const OrdersList = () => {
 // GUI2.4.2 - Detalles Pedido
 const OrderDetail = ({ nroOrden }: { nroOrden: string }) => {
   const navigate = useNavigate();
+  const nroOrdenNormalizado = normalizarNroOrden(nroOrden);
+  const nroOrdenValido = esNroOrdenValido(nroOrdenNormalizado);
   const [pedido, setPedido] = useState<PedidoDetalle | null>(null);
   const [loading, setLoading] = useState(true);
   const [cancelando, setCancelando] = useState(false);
@@ -269,6 +278,12 @@ const OrderDetail = ({ nroOrden }: { nroOrden: string }) => {
   const { renew, abort } = useAbortController();
 
   useEffect(() => {
+    if (!nroOrdenValido) {
+      toast.error("Número de orden inválido");
+      navigate("/client/orders", { replace: true });
+      return;
+    }
+
     const controller = renew();
 
     const load = async () => {
@@ -276,7 +291,7 @@ const OrderDetail = ({ nroOrden }: { nroOrden: string }) => {
 
       try {
         // CUU2.4 paso 2 - ver detalle del pedido elegido
-        const res = await apiFetch(`/pedidos/${nroOrden}`, {
+        const res = await apiFetch(`/pedidos/${nroOrdenNormalizado}`, {
           signal: controller.signal,
         });
         const data = await readJsonSafely(res);
@@ -312,7 +327,7 @@ const OrderDetail = ({ nroOrden }: { nroOrden: string }) => {
 
     void load();
     return abort;
-  }, [nroOrden, navigate, renew, abort, reloadKey]);
+  }, [nroOrdenNormalizado, nroOrdenValido, navigate, renew, abort, reloadKey]);
 
   const recargar = () => setReloadKey((key) => key + 1);
 
@@ -439,7 +454,9 @@ const OrderDetail = ({ nroOrden }: { nroOrden: string }) => {
 
       <section className={styles.detailCard}>
         <div className={styles.cardHeader}>
-          <span className={styles.orderNumber}>{pedido.nroOrden}</span>
+          <span className={styles.orderNumber}>
+            {formatearNroOrden(pedido.nroOrden)}
+          </span>
           <button
             type="button"
             className={styles.copyButton}

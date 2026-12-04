@@ -13,6 +13,7 @@ import {
   calcularSubtotal,
   calcularTotales,
   ESTADOS,
+  generarNroOrden,
   puedeCancelar,
   puedeRetirar,
 } from "../lib/pedidos";
@@ -132,9 +133,28 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
       // CUU2.1 paso 4 - fecha y hora en horario de Argentina (convención de turnos)
       const { fecha: fechaPedido, hora: horaPedido } = ahoraArgentina();
 
+      // RN7 - nroOrden codifica el pedido
+      let nroOrden: string | null = null;
+      for (let intento = 0; intento < 5; intento += 1) {
+        const candidato = generarNroOrden();
+        const existente = await tx.pedido.findUnique({
+          where: { nroOrden: candidato },
+          select: { nroOrden: true },
+        });
+        if (!existente) {
+          nroOrden = candidato;
+          break;
+        }
+      }
+
+      if (!nroOrden) {
+        throw new DatabaseError("Error al confirmar la compra");
+      }
+
       // CUU2.1 paso 4 - crear pedido Pendiente con totales
       const created = await tx.pedido.create({
         data: {
+          nroOrden,
           fechaPedido,
           horaPedido,
           estadoPedido: ESTADOS.PENDIENTE,

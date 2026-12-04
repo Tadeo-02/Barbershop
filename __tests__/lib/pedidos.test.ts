@@ -1,14 +1,48 @@
 ﻿import { describe, expect, it } from "vitest";
 import {
   ahoraArgentina,
+  ALFABETO_NRO_ORDEN,
   calcularTotales,
+  esNroOrdenValido,
   estaVencido,
   fechaLimiteRetiro,
+  formatearNroOrden,
+  generarNroOrden,
+  normalizarNroOrden,
   puedeCancelar,
   puedeRetirar,
 } from "../../src/BACK/lib/pedidos";
 
 describe("pedidos helper", () => {
+  // RN7 - nroOrden codifica el pedido
+  describe("nroOrden", () => {
+    it("genera 6 caracteres del alfabeto permitido", () => {
+      for (let i = 0; i < 200; i += 1) {
+        const nroOrden = generarNroOrden();
+        expect(nroOrden).toHaveLength(6);
+        for (const caracter of nroOrden) {
+          expect(ALFABETO_NRO_ORDEN).toContain(caracter);
+        }
+      }
+    });
+
+    it("normaliza minúsculas, espacios y guiones", () => {
+      expect(normalizarNroOrden("k7m-4qx ")).toBe("K7M4QX");
+    });
+
+    it("formatea con guion después del tercer carácter", () => {
+      expect(formatearNroOrden("K7M4QX")).toBe("K7M-4QX");
+    });
+
+    it("valida solo códigos de 6 caracteres del alfabeto", () => {
+      expect(esNroOrdenValido("K7M4QX")).toBe(true);
+      expect(esNroOrdenValido("K7M4Q0")).toBe(false);
+      expect(esNroOrdenValido("K7M4Q")).toBe(false);
+      expect(
+        esNroOrdenValido("550e8400-e29b-41d4-a716-446655440000"),
+      ).toBe(false);
+    });
+  });
   // CUU2.1 paso 4 - convención Argentina-como-UTC
   describe("ahoraArgentina", () => {
     it("resta 3 horas y evita que la fecha caiga en el día siguiente", () => {
