@@ -24,6 +24,7 @@ import ClientAppointments from "./pages/Client/ClientAppointments.tsx";
 import Products from "./pages/Client/Products.tsx";
 import Cart from "./pages/Client/Cart.tsx";
 import Checkout from "./pages/Client/Checkout.tsx";
+import WalletPayment from "./pages/Client/WalletPayment.tsx";
 import Orders from "./pages/Client/Orders.tsx";
 import ShowCategories from "./pages/Admin/categories/showCategories.tsx";
 
@@ -123,6 +124,15 @@ function App() {
                 element={
                   <ProtectedRoute allowedRoles={["client"]}>
                     <Checkout />
+                  </ProtectedRoute>
+                }
+              />
+              {/* CUU2.2 paso 3 - pago con billetera virtual */}
+              <Route
+                path="/client/checkout/:nroOrden/billetera"
+                element={
+                  <ProtectedRoute allowedRoles={["client"]}>
+                    <WalletPayment />
                   </ProtectedRoute>
                 }
               />

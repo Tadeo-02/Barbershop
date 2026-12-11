@@ -15,6 +15,10 @@ export interface SolicitarCobroInput {
 }
 
 export interface SolicitarCobroResultado {
+  referencia: string;
+}
+
+export interface ConfirmarCobroResultado {
   aprobado: boolean;
   referencia: string;
 }
@@ -24,11 +28,28 @@ export interface InformarCancelacionInput {
   monto: number;
 }
 
-// CUU2.2 paso 4 - la billetera virtual comunica si aprueba o rechaza el cobro
+// CUU2.2 paso 2 - el sistema solicita el cobro; la billetera solo genera la referencia
 export const solicitarCobro = async ({
   nroOrden,
   monto,
 }: SolicitarCobroInput): Promise<SolicitarCobroResultado> => {
+  await delay(DELAY_MS);
+
+  const referencia = `BV-${randomUUID()}`;
+
+  logger.info(
+    { nroOrden, monto, referencia },
+    "Billetera virtual mock - solicitud de cobro",
+  );
+
+  return { referencia };
+};
+
+// Simulación de la billetera virtual (actor externo): en un sistema real, la billetera comunicaría este resultado al sistema.
+export const confirmarCobro = async ({
+  nroOrden,
+  monto,
+}: SolicitarCobroInput): Promise<ConfirmarCobroResultado> => {
   await delay(DELAY_MS);
 
   const rechazar = process.env.BILLETERA_MOCK_RECHAZAR === "true";
@@ -36,7 +57,7 @@ export const solicitarCobro = async ({
 
   logger.info(
     { nroOrden, monto, aprobado: !rechazar, referencia },
-    "Billetera virtual mock - solicitud de cobro",
+    "Billetera virtual mock - resultado del cobro",
   );
 
   return { aprobado: !rechazar, referencia };

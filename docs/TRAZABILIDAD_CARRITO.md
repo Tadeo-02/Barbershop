@@ -18,7 +18,7 @@ observación · ➖ no aplica / fuera de alcance.
 | Caso de uso | Actor | Estado | Pantalla principal |
 |:-|:-|:-:|:-|
 | CUU2.1 Seleccionar productos | Cliente | ✅ | `Products.tsx`, `Cart.tsx` |
-| CUU2.2 Cobrar pedido | Cliente | ✅ | `Checkout.tsx` |
+| CUU2.2 Cobrar pedido | Cliente | ✅ | `Checkout.tsx`, `WalletPayment.tsx` |
 | CUU2.3 Entregar pedido | Barbero | ✅ | `PickupOrders.tsx` |
 | CUU2.4 Cancelar pedido | Cliente (y barbero) | ✅ | `Orders.tsx` |
 | CUR02 6.a.1 / RN29 | Sistema / Admin | ✅ | Scheduler + `OrdersRegistry.tsx` |
@@ -51,22 +51,25 @@ Observaciones:
 
 ## CUU2.2 — Cobrar pedido
 
-Actor: cliente. Pantalla: `src/FRONT/views/pages/Client/Checkout.tsx`
-(GUI2.2.1, GUI2.2.2, GUI2.2.3). Ruta `/client/checkout/:nroOrden`
-(`src/FRONT/views/App.tsx:121-128`).
+Actor: cliente. Pantallas: `src/FRONT/views/pages/Client/Checkout.tsx`
+(GUI2.2.1, GUI2.2.2) y `WalletPayment.tsx` (GUI2.2.4); la pantalla de éxito
+GUI2.2.3 vive en `src/FRONT/views/components/orders/OrderPaidSuccess.tsx`. Rutas
+`/client/checkout/:nroOrden` y `/client/checkout/:nroOrden/billetera`
+(`src/FRONT/views/App.tsx:121-139`).
 
 | Requisito | Implementación | Estado |
 |:-|:-|:-:|
-| Paso 1: ver sucursales (código, calle, altura) | `GET /sucursales` público y solo activas (`Branches.ts:52-67`); render `Checkout.tsx:225-239,396-411` | ✅ |
-| Paso 2: elegir sucursal y ver métodos de pago | Formulario react-hook-form `Checkout.tsx:55-75,388-446` | ✅ |
-| Paso 3: billetera virtual solicita el cobro con el monto | `solicitarCobro` (`src/BACK/lib/billeteraVirtual.ts:28-43`) invocado en `Orders.ts:520-525` | ✅ |
-| Paso 3/CA 3.a: efectivo registra el método y queda `Pendiente` | `Orders.ts:511-518`; mensaje/leyenda `Pagás al retirar` en `Checkout.tsx:359-364` | ✅ |
-| Paso 4: billetera aprueba → `Pagado` y se muestra `nroOrden` | `Orders.ts:535-557`; pantalla GUI2.2.3 `Checkout.tsx:312-371` | ✅ |
-| Pago rechazado | `Orders.ts:527-533` devuelve `El pago fue rechazado por la billetera virtual` (HTTP 402); toast en `Checkout.tsx:266-273` | ✅ |
-| Datos del encargado del retiro | Persistidos en `Pedido` (`Orders.ts:490-502`), validados en `ordersSchema.ts:49-69` | ✅ |
-| Sucursal existente y activa | `Orders.ts:478-488` (`BRANCH_INVALID`, HTTP 400) | ✅ |
-| Mensaje de pago aprobado | `Pedido pagado con Éxito` (`orders.controller.ts:141-142`) | ✅ |
-| Billetera mock | `BILLETERA_MOCK_RECHAZAR=true` fuerza rechazo (`src/BACK/lib/billeteraVirtual.ts:34`) | ✅ |
+| Paso 1: ver sucursales (código, calle, altura) | `GET /sucursales` público y solo activas (`Branches.ts:52-67`); render `Checkout.tsx:225-239,341-360` | ✅ |
+| Paso 2: elegir sucursal, método de pago y datos del encargado | Formulario react-hook-form `Checkout.tsx:54-73,334-441`; `PUT /pedidos/:nroOrden/cobro` (`Orders.ts:487-584`) | ✅ |
+| Paso 2: billetera virtual solicita el cobro con el monto | `Orders.ts:560-581` invoca `solicitarCobro` (`src/BACK/lib/billeteraVirtual.ts:31-46`), que solo genera la referencia; `Checkout.tsx:280-284` navega a `WalletPayment.tsx` | ✅ |
+| Paso 2/CA 2.a: efectivo registra el método y queda `Pendiente` | `Orders.ts:551-559`; leyenda `Pagás al retirar` en `OrderPaidSuccess.tsx:70-75` | ✅ |
+| Paso 3: la billetera (mock) procesa el pago y comunica el resultado | `POST /pedidos/:nroOrden/billetera/pagar` (`orders.router.ts:85-97`, `orders.controller.ts:162-179`) y `pagarBilletera` (`Orders.ts:589-665`) con `confirmarCobro` (`billeteraVirtual.ts:48-64`) | ✅ |
+| Paso 3: billetera aprueba → `Pagado` y se muestra `nroOrden` | `updateMany` condicional a `Pagado` (`Orders.ts:634-649`); pantalla GUI2.2.3 (`OrderPaidSuccess.tsx:38-84`) | ✅ |
+| Paso 3/CA 3.a: rechazo de la billetera → el pedido sigue `Pendiente` | `Orders.ts:626-633` devuelve el mensaje exacto (HTTP 402); pantalla de rechazo con reintento, efectivo o Mis Pedidos (`WalletPayment.tsx:197-237`) | ✅ |
+| Datos del encargado del retiro | Persistidos en `Pedido` (`Orders.ts:526-545`), validados en `ordersSchema.ts:52-72` | ✅ |
+| Sucursal existente y activa | `Orders.ts:514-524` (`BRANCH_INVALID`, HTTP 400) | ✅ |
+| Mensaje de pago aprobado | `Pedido pagado con Éxito` (`orders.controller.ts:153,176`) | ✅ |
+| Billetera mock | `BILLETERA_MOCK_RECHAZAR=true` hace que `confirmarCobro` rechace (`billeteraVirtual.ts:55`); `WalletPayment.tsx:121-159` solo inicia el pago | ✅ |
 
 Observaciones:
 
@@ -74,6 +77,10 @@ Observaciones:
   lo cobra (CUU2.3 CA 1.a).
 - La pantalla de éxito se titula `Pedido Cobrado` también para efectivo; el texto
   de la leyenda aclara que se paga al retirar. Se deja por fidelidad a GUI2.2.3.
+- Al rechazarse el pago, el pedido conserva `metodoPago` "Billetera virtual" y
+  sigue `Pendiente`: se puede reintentar o elegir efectivo desde el checkout.
+- El resultado del pago lo decide el mock de la billetera (`BILLETERA_MOCK_RECHAZAR`),
+  no el cliente desde la pantalla `MechaPay`.
 
 ---
 
@@ -199,11 +206,12 @@ Navegación:
 |:-|:-|:-|:-:|
 | `Cambio realizado con éxito` | Carrito al cambiar cantidad | `Cart.tsx:111,124` | ✅ |
 | `No hay productos disponibles` | Sin stock / carrito de productos vacío | `Orders.ts:67,118,191`; `Products.tsx:56` | ✅ |
-| `Pedido pagado con Éxito` | Pago con billetera aprobado | `orders.controller.ts:142`; `Checkout.tsx:285` | ✅ |
-| `El pago fue rechazado por la billetera virtual` | Rechazo de billetera | `Orders.ts:529-532` | ✅ |
-| `Retiro registrado con Éxito` | Entrega registrada | `orders.controller.ts:240` | ✅ |
-| `Pedido cobrado con éxito` | Cobro en efectivo | `orders.controller.ts:218` | ✅ |
-| `Pedido cancelado con éxito` | Cancelación por barbero | `orders.controller.ts:273` | ✅ |
+| `Pedido pagado con Éxito` | Pago con billetera aprobado | `orders.controller.ts:153,176`; `WalletPayment.tsx:157` | ✅ |
+| `El pago fue rechazado por la billetera virtual. Tu pedido fue guardado: podés completar el pago más tarde desde Mis Pedidos o pagar en efectivo.` | Rechazo de billetera (HTTP 402) | `Orders.ts:626-633` | ✅ |
+| `Tu pedido fue guardado. Si no podés realizar tu pago en este momento, volvé más tarde y completalo desde Mis Pedidos. También podés pagar en efectivo.` | Pantalla de pago rechazado | `WalletPayment.tsx:35-36,205` | ✅ |
+| `Retiro registrado con Éxito` | Entrega registrada | `orders.controller.ts:273` | ✅ |
+| `Pedido cobrado con éxito` | Cobro en efectivo | `orders.controller.ts:251` | ✅ |
+| `Pedido cancelado con éxito` | Cancelación por barbero | `orders.controller.ts:306` | ✅ |
 | `Nro. de orden no coincide con ningún pedido` | Búsqueda de retiro | `Orders.ts:309-312` | ✅ |
 | `No tiene pedidos realizados` | Cliente sin pedidos | `Orders.tsx:194` | ✅ |
 | `El pedido ya fue cancelado o retirado` | Cancelar un pedido final | `Orders.ts:686-689` | ✅ |
@@ -218,25 +226,26 @@ Todas las rutas se montan en `/pedidos` (`index.ts:114`) salvo productos
 
 | Método | Ruta | Rol | Persiste | Handler |
 |:-|:-|:-|:-:|:-|
-| POST | `/pedidos/resumen` | client | No | `orders.controller.ts:64` |
-| POST | `/pedidos` | client | Sí (Pendiente) | `orders.controller.ts:88` |
-| GET | `/pedidos/:nroOrden` | client (dueño) | No | `orders.controller.ts:112` |
-| PUT | `/pedidos/:nroOrden/cobro` | client (dueño) | Sí | `orders.controller.ts:130` |
-| GET | `/pedidos/mis-pedidos` | client | No | `orders.controller.ts:151` |
-| GET | `/pedidos/retiro/:nroOrden` | barber (sucursal) | No | `orders.controller.ts:186` |
-| PUT | `/pedidos/:nroOrden/cobro-efectivo` | barber (sucursal) | Sí | `orders.controller.ts:203` |
-| PUT | `/pedidos/:nroOrden/retirar` | barber (sucursal) | Sí | `orders.controller.ts:225` |
-| PUT | `/pedidos/:nroOrden/cancelar` | client / barber | Sí | `orders.controller.ts:247` |
-| GET | `/pedidos/registro` | admin | No | `orders.controller.ts:169` |
-| POST | `/pedidos/vencidos/cancelar` | admin | Sí | `orders.controller.ts:293` |
+| POST | `/pedidos/resumen` | client | No | `orders.controller.ts:66` |
+| POST | `/pedidos` | client | Sí (Pendiente) | `orders.controller.ts:90` |
+| GET | `/pedidos/:nroOrden` | client (dueño) | No | `orders.controller.ts:114` |
+| PUT | `/pedidos/:nroOrden/cobro` | client (dueño) | Sí | `orders.controller.ts:132` |
+| POST | `/pedidos/:nroOrden/billetera/pagar` | client (dueño) | Sí | `orders.controller.ts:162` |
+| GET | `/pedidos/mis-pedidos` | client | No | `orders.controller.ts:184` |
+| GET | `/pedidos/retiro/:nroOrden` | barber (sucursal) | No | `orders.controller.ts:219` |
+| PUT | `/pedidos/:nroOrden/cobro-efectivo` | barber (sucursal) | Sí | `orders.controller.ts:236` |
+| PUT | `/pedidos/:nroOrden/retirar` | barber (sucursal) | Sí | `orders.controller.ts:258` |
+| PUT | `/pedidos/:nroOrden/cancelar` | client / barber | Sí | `orders.controller.ts:280` |
+| GET | `/pedidos/registro` | admin | No | `orders.controller.ts:202` |
+| POST | `/pedidos/vencidos/cancelar` | admin | Sí | `orders.controller.ts:326` |
 | GET | `/productos` | autenticado | No | `base.controller.ts:51` |
 | POST/PUT/DELETE | `/productos/...` | admin | Sí | `products.router.ts:16-45` |
 
 Detalles de middlewares: `/pedidos/resumen` usa `requireRole("client")` y
 `userLimiter`; las escrituras agregan `csrfProtection`, `userModificationLimiter` y
 deduplicación. Las rutas fijas (`/resumen`, `/mis-pedidos`, `/registro`,
-`/vencidos/cancelar`, `/retiro/...`) están declaradas antes de `/:nroOrden`
-(`orders.router.ts:21-82`).
+`/vencidos/cancelar`, `/retiro/...`) y `/billetera/pagar` están declaradas antes
+de `/:nroOrden` (`orders.router.ts:24-101`).
 
 ### Regla de `sanitizeOutput`
 
@@ -250,7 +259,7 @@ const safeResult = sanitizeOutput(OrderMisPedidosItemSchema, result);
 
 Pasar `z.array(...)` produce el error `expected array, received object` al validar
 una lista de listas. Esta regla ya está aplicada en todos los handlers de pedidos
-(por ejemplo `orders.controller.ts:160,178`).
+(por ejemplo `orders.controller.ts:193`).
 
 ---
 
@@ -288,8 +297,9 @@ normalización de líneas duplicadas en `Orders.ts:31-42`.
 2. El descuento de categoría (`RN25`) se aplica sobre el total de productos; si no
    hay descuento (`<= 0`) el total con descuento se guarda como `null` y la UI
    muestra un único total.
-3. El pago con billetera es un mock local; no hay integración real. El rechazo se
-   controla con `BILLETERA_MOCK_RECHAZAR=true`.
+3. El pago con billetera es un mock local; no hay integración real. La pantalla
+   `MechaPay` llama a `POST /pedidos/:nroOrden/billetera/pagar` y `confirmarCobro`
+   decide el resultado según `BILLETERA_MOCK_RECHAZAR`.
 4. El efectivo deja el pedido `Pendiente`; se cobra recién cuando el barbero lo
    entrega (CUU2.3 CA 1.a).
 5. El barbero puede cancelar pedidos `Pendiente` o `Pagado` de su sucursal, igual

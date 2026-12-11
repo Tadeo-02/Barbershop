@@ -18,7 +18,11 @@ import {
   puedeCancelar,
   puedeRetirar,
 } from "../lib/pedidos";
-import { informarCancelacion, solicitarCobro } from "../lib/billeteraVirtual";
+import {
+  confirmarCobro,
+  informarCancelacion,
+  solicitarCobro,
+} from "../lib/billeteraVirtual";
 
 // CUU2.4 - actor que solicita la cancelación del pedido
 export type CancelarPedidoActor = {
@@ -581,12 +585,8 @@ export const cobrarPedido = async (
   }
 };
 
-// CUU2.2 paso 3 - la billetera comunica la realización del cobro
-export const procesarResultadoBilletera = async (
-  nroOrden: string,
-  codCliente: string,
-  resultado: "Aprobado" | "Rechazado",
-) => {
+// CUU2.2 paso 3 - la billetera (mock) procesa el pago y comunica el resultado
+export const pagarBilletera = async (nroOrden: string, codCliente: string) => {
   const sanitizedNroOrden = sanitizeInput(nroOrden);
   const sanitizedCodCliente = sanitizeInput(codCliente);
   const metodoPago = "Billetera virtual";
@@ -600,7 +600,7 @@ export const procesarResultadoBilletera = async (
       throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
     }
 
-    // CUU2.2 paso 3 - solo el dueño del pedido puede confirmar el cobro
+    // CUU2.2 paso 3 - solo el dueño del pedido puede iniciar el cobro
     if (pedido.codCliente !== sanitizedCodCliente) {
       throw new DatabaseError("Acceso denegado", "FORBIDDEN");
     }
@@ -616,8 +616,15 @@ export const procesarResultadoBilletera = async (
       );
     }
 
+    // CUU2.2 paso 3 / RN17 - monto a cobrar (con descuento si existe)
+    const monto = pedido.precioTotalConDesc ?? pedido.precioTotalSinDesc;
+    const resultadoCobro = await confirmarCobro({
+      nroOrden: sanitizedNroOrden,
+      monto,
+    });
+
     // CUU2.2 CA 3.a - la billetera rechaza el cobro; el pedido sigue Pendiente
-    if (resultado === "Rechazado") {
+    if (!resultadoCobro.aprobado) {
       throw new DatabaseError(
         "El pago fue rechazado por la billetera virtual. Tu pedido fue guardado: podés completar el pago más tarde desde Mis Pedidos o pagar en efectivo.",
         "PAYMENT_REJECTED",
@@ -625,7 +632,6 @@ export const procesarResultadoBilletera = async (
     }
 
     // CUU2.2 paso 3 - cobro aprobado: updateMany condicional a Pagado
-    // Simulación: en un sistema real esta notificación la envía la billetera
     const actualizacionEstado = await prisma.pedido.updateMany({
       where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PENDIENTE },
       data: { estadoPedido: ESTADOS.PAGADO },
@@ -639,7 +645,7 @@ export const procesarResultadoBilletera = async (
     }
 
     logger.info(
-      { nroOrden: sanitizedNroOrden },
+      { nroOrden: sanitizedNroOrden, referencia: resultadoCobro.referencia },
       "Billetera virtual comunicó el cobro (CUU2.2 paso 3)",
     );
 
@@ -652,7 +658,7 @@ export const procesarResultadoBilletera = async (
     if (error instanceof DatabaseError) throw error;
     logger.error(
       { error: error instanceof Error ? error.message : "Unknown error" },
-      "Error processing billetera result",
+      "Error processing billetera payment",
     );
     throw new DatabaseError("Error al procesar el pago");
   }

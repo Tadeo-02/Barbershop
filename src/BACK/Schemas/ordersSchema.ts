@@ -84,13 +84,7 @@ export const CobroBilleteraResponseSchema = z.object({
   requiereBilletera: z.boolean(),
 });
 
-// CUU2.2 paso 3 - comunicación de la billetera virtual al sistema
-export const WalletResultadoInputSchema = z.object({
-  resultado: z.enum(["Aprobado", "Rechazado"], {
-    message: "Resultado de la billetera inválido",
-  }),
-});
-
+// CUU2.2 paso 3 - respuesta de la billetera virtual al sistema
 export const WalletResultadoResponseSchema = z.object({
   nroOrden: z.string(),
   estadoPedido: z.string(),

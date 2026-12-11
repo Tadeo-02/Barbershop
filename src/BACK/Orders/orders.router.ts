@@ -81,6 +81,18 @@ router.get(
   controller.obtenerPedidoRetiro,
 );
 
+// CUU2.2 paso 3 - la billetera simula el pago (antes de /:nroOrden)
+router.post(
+  "/:nroOrden/billetera/pagar",
+  authMiddleware,
+  csrfProtection,
+  requireRole("client"),
+  userModificationLimiter,
+  standardDeduplication,
+  validateRequest({ params: OrderNroOrdenParamSchema }),
+  controller.pagarBilletera,
+);
+
 // CUU2.2 - obtener el pedido para el checkout
 router.get(
   "/:nroOrden",
@@ -91,7 +103,7 @@ router.get(
   controller.obtenerPedido,
 );
 
-// CUU2.2 pasos 2-4 - cobrar pedido
+// CUU2.2 paso 2 - cobrar pedido (efectivo o solicitar cobro a la billetera)
 router.put(
   "/:nroOrden/cobro",
   authMiddleware,

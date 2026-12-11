@@ -3,6 +3,7 @@ import { Request, Response } from "express";
 import { DatabaseError } from "../base/Base";
 import { sanitizeOutput } from "../middleware/zodValidation";
 import {
+  CobroBilleteraResponseSchema,
   OrderCancelResponseSchema,
   OrderCobroResponseSchema,
   OrderConfirmResponseSchema,
@@ -13,6 +14,7 @@ import {
   OrderRegistroItemSchema,
   OrderResumenResponseSchema,
   OrderVencidosResponseSchema,
+  WalletResultadoResponseSchema,
 } from "../Schemas/ordersSchema";
 import {
   createDataResponse,
@@ -45,7 +47,7 @@ const handleOrderError = (error: unknown, res: Response, fallback: string) => {
     };
     const status = error.code ? statusByCode[error.code] ?? 400 : 400;
 
-    // CUU2.2 paso 4 - pago rechazado por la billetera virtual
+    // CUU2.2 CA 3.a - pago rechazado por la billetera virtual
     res
       .status(status)
       .json(
@@ -126,7 +128,7 @@ export const obtenerPedido = async (req: Request, res: Response): Promise<void> 
   }
 };
 
-// CUU2.2 pasos 2-4 - PUT /pedidos/:nroOrden/cobro
+// CUU2.2 paso 2 - PUT /pedidos/:nroOrden/cobro
 export const cobrarPedido = async (req: Request, res: Response): Promise<void> => {
   try {
     const codCliente = req.user?.codUsuario;
@@ -137,6 +139,15 @@ export const cobrarPedido = async (req: Request, res: Response): Promise<void> =
 
     const { nroOrden } = req.params;
     const result = await model.cobrarPedido(nroOrden, codCliente, req.body);
+
+    // CUU2.2 paso 2 - billetera virtual: se solicitó el cobro, todavía sin pagar
+    if ("requiereBilletera" in result) {
+      const safeResult = sanitizeOutput(CobroBilleteraResponseSchema, result);
+      res.status(200).json(createDataResponse(safeResult));
+      return;
+    }
+
+    // CUU2.2 CA 2.a - efectivo: queda Pendiente, sin mensaje de pago
     const safeResult = sanitizeOutput(OrderCobroResponseSchema, result);
     const message =
       result.estadoPedido === "Pagado" ? "Pedido pagado con Éxito" : undefined;
@@ -144,6 +155,28 @@ export const cobrarPedido = async (req: Request, res: Response): Promise<void> =
     res.status(200).json(createDataResponse(safeResult, message));
   } catch (error: unknown) {
     handleOrderError(error, res, "Error al cobrar el pedido");
+  }
+};
+
+// CUU2.2 paso 3 - POST /pedidos/:nroOrden/billetera/pagar
+export const pagarBilletera = async (req: Request, res: Response): Promise<void> => {
+  try {
+    const codCliente = req.user?.codUsuario;
+    if (!codCliente) {
+      res.status(401).json(createErrorResponse("No autenticado", "unauthorized"));
+      return;
+    }
+
+    const { nroOrden } = req.params;
+    // CUU2.2 paso 3 - el mock de la billetera decide el resultado del cobro
+    const result = await model.pagarBilletera(nroOrden, codCliente);
+    const safeResult = sanitizeOutput(WalletResultadoResponseSchema, result);
+
+    // CUU2.2 paso 3 - mensaje exacto del análisis
+    res.status(200).json(createDataResponse(safeResult, "Pedido pagado con Éxito"));
+  } catch (error: unknown) {
+    // CUU2.2 CA 3.a - pago rechazado por la billetera virtual (HTTP 402)
+    handleOrderError(error, res, "Error al procesar el pago");
   }
 };
 

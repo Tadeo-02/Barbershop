@@ -1,6 +1,6 @@
 // GUI2.2.1 / GUI2.2.2 / GUI2.2.3 - Checkout de pedido
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import toast from "react-hot-toast";
@@ -14,10 +14,9 @@ import {
 } from "../../components/shared/useAbortController";
 import {
   esNroOrdenValido,
-  fechaLimiteRetiro,
-  formatearNroOrden,
   normalizarNroOrden,
 } from "../../../../BACK/lib/pedidos";
+import OrderPaidSuccess from "../../components/orders/OrderPaidSuccess";
 import type { Sucursal } from "../../../types/branch";
 import styles from "./Checkout.module.css";
 
@@ -126,6 +125,10 @@ const Checkout = () => {
   const nroOrdenNormalizado = nroOrden ? normalizarNroOrden(nroOrden) : "";
   const nroOrdenValido = esNroOrdenValido(nroOrdenNormalizado);
   const navigate = useNavigate();
+  const location = useLocation();
+  const metodoPagoPreseleccionado = (
+    location.state as { metodoPago?: string } | null
+  )?.metodoPago;
   const { user } = useAuth();
   const { renew, abort } = useAbortController();
   const [pedido, setPedido] = useState<PedidoDetalle | null>(null);
@@ -195,7 +198,7 @@ const Checkout = () => {
           return;
         }
 
-        // CUU2.2 CA 3.a.1 - el pago en efectivo ya quedó registrado
+        // CUU2.2 CA 2.a - el pago en efectivo ya quedó registrado
         if (detalle.metodoPago === "Efectivo") {
           toast.error(
             "El pedido ya tiene registrado el pago en efectivo. Pagás al retirar en la sucursal.",
@@ -209,9 +212,11 @@ const Checkout = () => {
         reset({
           codSucursal: detalle.codSucursal ?? valoresActuales.codSucursal,
           metodoPago:
-            detalle.metodoPago === "Billetera virtual"
-              ? "Billetera virtual"
-              : valoresActuales.metodoPago,
+            metodoPagoPreseleccionado === "Efectivo"
+              ? "Efectivo"
+              : detalle.metodoPago === "Billetera virtual"
+                ? "Billetera virtual"
+                : valoresActuales.metodoPago,
           nombreEncargado:
             detalle.nombreEncargado ?? valoresActuales.nombreEncargado,
           apellidoEncargado:
@@ -249,13 +254,13 @@ const Checkout = () => {
     void cargar();
 
     return abort;
-  }, [nroOrdenNormalizado, nroOrdenValido, navigate, renew, abort, reset, getValues]);
+  }, [nroOrdenNormalizado, nroOrdenValido, metodoPagoPreseleccionado, navigate, renew, abort, reset, getValues]);
 
   const onSubmit = async (values: CheckoutForm) => {
     if (!nroOrdenValido) return;
 
     try {
-      // CUU2.2 pasos 2-4 - confirmar el cobro del pedido
+      // CUU2.2 paso 2 - confirmar datos y solicitar el cobro
       const res = await apiFetch(`/pedidos/${nroOrdenNormalizado}/cobro`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
@@ -264,11 +269,17 @@ const Checkout = () => {
       const data = await readJsonSafely(res);
 
       if (!res.ok) {
-        // CUU2.2 paso 4 - "El pago fue rechazado por la billetera virtual"
+        // CUU2.2 CA 3.a - "El pago fue rechazado por la billetera virtual"
         toast.error(
           getResponseMessage(data, "Error al cobrar el pedido") ||
             "Error al cobrar el pedido",
         );
+        return;
+      }
+
+      // CUU2.2 paso 2 - billetera virtual: continuar en la pantalla de pago
+      if (values.metodoPago === "Billetera virtual") {
+        navigate(`/client/checkout/${nroOrdenNormalizado}/billetera`);
         return;
       }
 
@@ -278,26 +289,15 @@ const Checkout = () => {
         return;
       }
 
+      // CUU2.2 CA 2.a - efectivo: Pedido Cobrado (queda Pendiente)
       setResultado(cobro);
 
-      // CUU2.2 paso 4 - mensaje exacto del análisis
+      // CUU2.2 CA 2.a - mensaje exacto del análisis
       if (cobro.estadoPedido === "Pagado") {
         toast.success("Pedido pagado con Éxito");
       }
     } catch {
       toast.error("Error al cobrar el pedido");
-    }
-  };
-
-  const copiarNroOrden = async () => {
-    if (!resultado) return;
-    try {
-      await navigator.clipboard.writeText(
-        formatearNroOrden(resultado.nroOrden),
-      );
-      toast.success("Número de orden copiado");
-    } catch {
-      toast.error("No se pudo copiar el número de orden");
     }
   };
 
@@ -309,65 +309,15 @@ const Checkout = () => {
     );
   }
 
-  if (resultado) {
-    const fechaLimite = pedido
-      ? fechaLimiteRetiro(new Date(pedido.fechaPedido))
-      : null;
-    const fechaLimiteTexto = fechaLimite
-      ? fechaLimite.toLocaleDateString("es-AR", {
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-          timeZone: "UTC",
-        })
-      : "";
-
+  if (resultado && pedido) {
     // GUI2.2.3 - Pedido Cobrado
     return (
-      <div className={styles.container}>
-        <div className={styles.successCard}>
-          <h2 className={styles.title}>Pedido Cobrado</h2>
-
-          <div className={styles.orderNumberBox}>
-            <span className={styles.orderNumberLabel}>Nro. de orden</span>
-            <strong className={styles.orderNumber}>
-              {formatearNroOrden(resultado.nroOrden)}
-            </strong>
-            <button
-              type="button"
-              className={styles.copyButton}
-              onClick={copiarNroOrden}
-            >
-              Copiar número
-            </button>
-          </div>
-
-          <div className={styles.successRow}>
-            <span className={styles.successLabel}>Estado del pedido</span>
-            <span className={styles.successValue}>
-              {resultado.estadoPedido}
-            </span>
-          </div>
-
-          {fechaLimiteTexto && (
-            <div className={styles.successRow}>
-              <span className={styles.successLabel}>Fecha límite de retiro</span>
-              <span className={styles.successValue}>{fechaLimiteTexto}</span>
-            </div>
-          )}
-
-          {/* CUU2.2 CA 3.a.1 - leyenda según método de pago */}
-          <p className={styles.legend}>
-            {resultado.metodoPago === "Efectivo"
-              ? "Pagás al retirar"
-              : "Presentá este número en la sucursal"}
-          </p>
-
-          <Link to="/client/orders" className={styles.ordersLink}>
-            Ir a Mis Pedidos
-          </Link>
-        </div>
-      </div>
+      <OrderPaidSuccess
+        nroOrden={resultado.nroOrden}
+        estadoPedido={resultado.estadoPedido}
+        metodoPago={resultado.metodoPago}
+        fechaPedido={pedido.fechaPedido}
+      />
     );
   }
 

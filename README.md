@@ -32,7 +32,8 @@ Flujo:
 1. **Cliente:** `Comprar productos` → carrito (modificar cantidades) → confirmar
    compra. Se genera un código de pedido corto (por ejemplo `K7M-4QX`).
 2. **Cliente:** checkout → elegir sucursal de retiro, método de pago (billetera
-   virtual o efectivo) y datos del encargado. La billetera virtual es un mock; el
+   virtual o efectivo) y datos del encargado. La billetera virtual es un mock: la
+   pantalla simulada (MechaPay) inicia el pago y el mock decide el resultado; el
    efectivo deja el pedido `Pendiente`.
 3. **Barbero:** `Retiro de pedidos` → buscar por código → cobrar en efectivo (si
    corresponde) y registrar el retiro.
@@ -49,6 +50,7 @@ Endpoints principales (todos bajo el backend Express en `:3001`):
 | POST | `/pedidos` | cliente |
 | GET | `/pedidos/:nroOrden` | cliente |
 | PUT | `/pedidos/:nroOrden/cobro` | cliente |
+| POST | `/pedidos/:nroOrden/billetera/pagar` | cliente |
 | GET | `/pedidos/mis-pedidos` | cliente |
 | GET | `/pedidos/retiro/:nroOrden` | barbero |
 | PUT | `/pedidos/:nroOrden/cobro-efectivo` | barbero |
