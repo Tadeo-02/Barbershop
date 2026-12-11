@@ -21,6 +21,9 @@ export interface OrderResumen {
   lineas: OrderResumenLinea[];
   precioTotalSinDesc: number;
   precioTotalConDesc: number | null;
+  // CUU2.1 CA 3.a - categoría vigente y porcentaje de descuento en productos
+  nombreCategoria: string | null;
+  descuentoProducto: number;
 }
 
 export interface OrderConfirmResponse {

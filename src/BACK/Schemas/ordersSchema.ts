@@ -30,6 +30,9 @@ export const OrderResumenResponseSchema = z.object({
   lineas: z.array(OrderResumenLineSchema),
   precioTotalSinDesc: z.number(),
   precioTotalConDesc: z.number().nullable(),
+  // CUU2.1 CA 3.a - categoría vigente para mostrar el descuento
+  nombreCategoria: z.string().nullable(),
+  descuentoProducto: z.number(),
 });
 
 export const OrderConfirmResponseSchema = z.object({
@@ -69,6 +72,26 @@ export const CobroPedidoInputSchema = z.object({
 });
 
 export const OrderCobroResponseSchema = z.object({
+  nroOrden: z.string(),
+  estadoPedido: z.string(),
+  metodoPago: z.string(),
+});
+
+// CUU2.2 paso 2 - el sistema solicita el cobro a la billetera virtual
+export const CobroBilleteraResponseSchema = z.object({
+  nroOrden: z.string(),
+  monto: z.number(),
+  requiereBilletera: z.boolean(),
+});
+
+// CUU2.2 paso 3 - comunicación de la billetera virtual al sistema
+export const WalletResultadoInputSchema = z.object({
+  resultado: z.enum(["Aprobado", "Rechazado"], {
+    message: "Resultado de la billetera inválido",
+  }),
+});
+
+export const WalletResultadoResponseSchema = z.object({
   nroOrden: z.string(),
   estadoPedido: z.string(),
   metodoPago: z.string(),

@@ -28,6 +28,15 @@ export type CancelarPedidoActor = {
 
 type LineaInput = { codProducto: string; cantidad: number };
 
+// CUU2.1 CA 1.a (CUR02) - mensaje de sin stock nombrando los productos afectados
+const buildSinStockMessage = (nombres: string[]): string => {
+  if (nombres.length === 1) {
+    return `Lo sentimos, nos quedamos sin stock de «${nombres[0]}». Volvé a intentarlo más tarde.`;
+  }
+  const listado = nombres.map((nombre) => `«${nombre}»`).join(", ");
+  return `Lo sentimos, nos quedamos sin stock de: ${listado}. Volvé a intentarlo más tarde.`;
+};
+
 const normalizeLineas = (lineas: LineaInput[]): LineaInput[] => {
   const map = new Map<string, number>();
   for (const linea of lineas) {
@@ -87,6 +96,9 @@ export const resumen = async (codCliente: string, lineas: LineaInput[]) => {
     lineas: mostrarLineas,
     precioTotalSinDesc: totales.precioTotalSinDesc,
     precioTotalConDesc: totales.precioTotalConDesc,
+    // CUU2.1 CA 3.a - categoría vigente y porcentaje de descuento en productos
+    nombreCategoria: usuario.categoriaActual?.nombreCategoria ?? null,
+    descuentoProducto: descuentoProductoPct,
   };
 };
 
@@ -108,23 +120,37 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
       });
       const byId = new Map(productos.map((p) => [p.codProducto, p]));
 
-      const lineasData = normalized.map((linea) => {
+      const lineasData: Array<{
+        codProducto: string;
+        cantidadProd: number;
+        precioUnitario: number;
+        subtotal: number;
+      }> = [];
+      const faltantes: string[] = [];
+
+      for (const linea of normalized) {
         const producto = byId.get(linea.codProducto);
         if (!producto) {
           throw new DatabaseError("Producto no encontrado");
         }
-        // CUU2.1 CA 1.a (CUR02) - validar stock
+        // CUU2.1 CA 1.a (CUR02) - validar stock y recordar los productos faltantes
         if (producto.stockProducto < linea.cantidad) {
-          throw new DatabaseError("No hay productos disponibles", "NO_STOCK");
+          faltantes.push(producto.nombreProducto);
+          continue;
         }
         const subtotal = calcularSubtotal(producto.precioProducto, linea.cantidad);
-        return {
+        lineasData.push({
           codProducto: producto.codProducto,
           cantidadProd: linea.cantidad,
           precioUnitario: producto.precioProducto,
           subtotal,
-        };
-      });
+        });
+      }
+
+      // CUU2.1 CA 1.a (CUR02) - el error 409 nombra todos los productos sin stock
+      if (faltantes.length > 0) {
+        throw new DatabaseError(buildSinStockMessage(faltantes), "NO_STOCK");
+      }
 
       const totales = calcularTotales(
         lineasData.map((l) => ({ precioUnitario: l.precioUnitario, cantidad: l.cantidadProd })),
@@ -188,7 +214,13 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
 
         // CUU2.1 CA 1.a (CUR02) - otro pedido tomó el stock entre la validación y el descuento
         if (actualizacionStock.count !== 1) {
-          throw new DatabaseError("No hay productos disponibles", "NO_STOCK");
+          const nombreProducto = byId.get(l.codProducto)?.nombreProducto;
+          throw new DatabaseError(
+            nombreProducto
+              ? buildSinStockMessage([nombreProducto])
+              : "No hay productos disponibles",
+            "NO_STOCK",
+          );
         }
       }
 
@@ -443,12 +475,16 @@ export const retirarPedido = async (
   };
 };
 
-// CUU2.2 pasos 2-4 / CA 3.a.1 - cobrar pedido Pendiente del cliente
+// CUU2.2 paso 2 / CA 2.a - registrar retiro y método, y solicitar el cobro
+export type CobroPedidoResult =
+  | { nroOrden: string; estadoPedido: string; metodoPago: string }
+  | { nroOrden: string; monto: number; requiereBilletera: true };
+
 export const cobrarPedido = async (
   nroOrden: string,
   codCliente: string,
   datos: CobroPedidoInput,
-) => {
+): Promise<CobroPedidoResult> => {
   const sanitizedNroOrden = sanitizeInput(nroOrden);
   const sanitizedCodCliente = sanitizeInput(codCliente);
   const validated = parseValidatedInput(CobroPedidoInputSchema, datos);
@@ -495,7 +531,7 @@ export const cobrarPedido = async (
       telefonoEncargado: sanitizeInput(validated.telefonoEncargado),
     };
 
-    // CUU2.2 pasos 2-3 - registrar sucursal, encargado y método de pago
+    // CUU2.2 paso 2 - registrar sucursal, encargado y método de pago
     const actualizacionSeleccion = await prisma.pedido.updateMany({
       where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PENDIENTE },
       data: datosSeleccion,
@@ -508,7 +544,7 @@ export const cobrarPedido = async (
       );
     }
 
-    // CUU2.2 CA 3.a.1 - Efectivo: queda Pendiente hasta que el barbero cobre
+    // CUU2.2 CA 2.a - Efectivo: queda Pendiente hasta que el barbero cobre
     if (validated.metodoPago === "Efectivo") {
       return {
         nroOrden: sanitizedNroOrden,
@@ -517,22 +553,79 @@ export const cobrarPedido = async (
       };
     }
 
-    // CUU2.2 paso 4 / RN17 - se cobra el total con descuento si existe
+    // CUU2.2 paso 2 / RN17 - monto a cobrar (con descuento si existe)
     const monto = pedido.precioTotalConDesc ?? pedido.precioTotalSinDesc;
     const resultadoCobro = await solicitarCobro({
       nroOrden: sanitizedNroOrden,
       monto,
     });
 
-    // CUU2.2 paso 4 - la billetera rechazó el cobro; el pedido sigue Pendiente
-    if (!resultadoCobro.aprobado) {
+    logger.info(
+      { nroOrden: sanitizedNroOrden, referencia: resultadoCobro.referencia },
+      "Billetera virtual solicitud de cobro (CUU2.2 paso 2)",
+    );
+
+    // CUU2.2 paso 2 - la billetera solo genera el cobro; el pedido sigue Pendiente
+    return {
+      nroOrden: sanitizedNroOrden,
+      monto,
+      requiereBilletera: true,
+    };
+  } catch (error) {
+    if (error instanceof DatabaseError) throw error;
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error charging pedido",
+    );
+    throw new DatabaseError("Error al cobrar el pedido");
+  }
+};
+
+// CUU2.2 paso 3 - la billetera comunica la realización del cobro
+export const procesarResultadoBilletera = async (
+  nroOrden: string,
+  codCliente: string,
+  resultado: "Aprobado" | "Rechazado",
+) => {
+  const sanitizedNroOrden = sanitizeInput(nroOrden);
+  const sanitizedCodCliente = sanitizeInput(codCliente);
+  const metodoPago = "Billetera virtual";
+
+  try {
+    const pedido = await prisma.pedido.findUnique({
+      where: { nroOrden: sanitizedNroOrden },
+    });
+
+    if (!pedido) {
+      throw new DatabaseError("Pedido no encontrado", "NOT_FOUND");
+    }
+
+    // CUU2.2 paso 3 - solo el dueño del pedido puede confirmar el cobro
+    if (pedido.codCliente !== sanitizedCodCliente) {
+      throw new DatabaseError("Acceso denegado", "FORBIDDEN");
+    }
+
+    // Precondición / RN15 - Pendiente y con billetera virtual registrada
+    if (
+      pedido.estadoPedido !== ESTADOS.PENDIENTE ||
+      pedido.metodoPago !== metodoPago
+    ) {
       throw new DatabaseError(
-        "El pago fue rechazado por la billetera virtual",
+        "El pedido no está pendiente de pago con billetera virtual",
+        "NOT_PENDING",
+      );
+    }
+
+    // CUU2.2 CA 3.a - la billetera rechaza el cobro; el pedido sigue Pendiente
+    if (resultado === "Rechazado") {
+      throw new DatabaseError(
+        "El pago fue rechazado por la billetera virtual. Tu pedido fue guardado: podés completar el pago más tarde desde Mis Pedidos o pagar en efectivo.",
         "PAYMENT_REJECTED",
       );
     }
 
-    // CUU2.2 paso 4 - cobro aprobado: pedido Pagado
+    // CUU2.2 paso 3 - cobro aprobado: updateMany condicional a Pagado
+    // Simulación: en un sistema real esta notificación la envía la billetera
     const actualizacionEstado = await prisma.pedido.updateMany({
       where: { nroOrden: sanitizedNroOrden, estadoPedido: ESTADOS.PENDIENTE },
       data: { estadoPedido: ESTADOS.PAGADO },
@@ -546,22 +639,22 @@ export const cobrarPedido = async (
     }
 
     logger.info(
-      { nroOrden: sanitizedNroOrden, referencia: resultadoCobro.referencia },
-      "Pedido paid with billetera virtual (CUU2.2)",
+      { nroOrden: sanitizedNroOrden },
+      "Billetera virtual comunicó el cobro (CUU2.2 paso 3)",
     );
 
     return {
       nroOrden: sanitizedNroOrden,
       estadoPedido: ESTADOS.PAGADO,
-      metodoPago: validated.metodoPago,
+      metodoPago,
     };
   } catch (error) {
     if (error instanceof DatabaseError) throw error;
     logger.error(
       { error: error instanceof Error ? error.message : "Unknown error" },
-      "Error charging pedido",
+      "Error processing billetera result",
     );
-    throw new DatabaseError("Error al cobrar el pedido");
+    throw new DatabaseError("Error al procesar el pago");
   }
 };
 

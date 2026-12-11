@@ -11,4 +11,11 @@
 .addButton { flex: 1; min-width: 160px; padding: 10px 14px; border: none; border-radius: 8px; background: var(--color-primary); color: var(--color-white); font-weight: 600; cursor: pointer; }
 .addButton:hover { background: var(--color-blue-dark); }
 .empty { text-align: center; color: var(--color-gray-450); padding: 20px; }
-@media (min-width: 769px) { .card { flex-direction: row; justify-content: space-between; align-items: center; } .actions { flex-wrap: nowrap; } .addButton { flex: 0 0 auto; } }
+.withCartBar { padding-bottom: 90px; }
+.cartBar { position: fixed; left: 0; right: 0; bottom: calc(3rem + env(safe-area-inset-bottom, 0px)); z-index: 999; background: var(--color-white); border-top: 1px solid var(--color-gray-100); box-shadow: 0 -4px 12px var(--shadow-sm); display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 15px; }
+.cartBarInfo { display: flex; flex-direction: column; gap: 2px; }
+.cartBarCount { font-size: 0.85rem; color: var(--color-gray-450); }
+.cartBarTotal { font-size: 1rem; font-weight: 700; color: var(--color-gray-700); }
+.cartBarButton { padding: 10px 16px; border-radius: 8px; background: var(--color-primary); color: var(--color-white); font-weight: 600; text-decoration: none; white-space: nowrap; }
+.cartBarButton:hover { background: var(--color-blue-dark); }
+@media (min-width: 769px) { .card { flex-direction: row; justify-content: space-between; align-items: center; } .actions { flex-wrap: nowrap; } .addButton { flex: 0 0 auto; } .cartBar { bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); padding: 12px var(--space-7); } }

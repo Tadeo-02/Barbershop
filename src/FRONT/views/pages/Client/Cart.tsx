@@ -1,16 +1,17 @@
 // GUI2.1.2 - Listado Pedido
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/apiFetch";
 import { getResponseMessage, readJsonSafely } from "../../lib/apiResponse";
 import { useCart } from "../../components/cart/CartContext";
 import { isAbortError, useAbortController } from "../../components/shared/useAbortController";
 import type { OrderResumen } from "../../../types/order";
+import type { Product } from "../../../types/product";
 import styles from "./Cart.module.css";
 
 const Cart = () => {
-  const { items, setQuantity, removeItem, clear } = useCart();
+  const { items, setQuantity, removeItem, clear, syncStock } = useCart();
   const [resumen, setResumen] = useState<OrderResumen | null>(null);
   const [loading, setLoading] = useState(false); // solo primera carga
   const [refreshing, setRefreshing] = useState(false); // recálculo discreto
@@ -125,6 +126,21 @@ const Cart = () => {
     }
   };
 
+  // CUU2.1 CA 1.a (CUR02) - reconciliar el carrito con el stock real del backend
+  const reconcileCart = async () => {
+    try {
+      const res = await apiFetch("/productos");
+      const data = await readJsonSafely(res);
+      if (!res.ok) return;
+      const list = Array.isArray(data) ? (data as Product[]) : [];
+      syncStock(
+        list.map((p) => ({ codProducto: p.codProducto, stockProducto: p.stockProducto })),
+      );
+    } catch {
+      // Si falla la consulta, se conserva el carrito actual
+    }
+  };
+
   // CUU2.1 paso 4 - confirmar compra
   const handleConfirm = async () => {
     if (items.length === 0) return;
@@ -138,7 +154,13 @@ const Cart = () => {
       const data = await readJsonSafely(res);
       if (!res.ok) {
         const msg = getResponseMessage(data, "Error al confirmar la compra") || "Error al confirmar la compra";
-        toast.error(msg); // CUU2.1 CA 1.a - "No hay productos disponibles"
+        // CUU2.1 CA 1.a (CUR02) - sin stock: avisar y dejar el carrito consistente
+        if (res.status === 409) {
+          toast.error(msg, { id: "cart-no-stock" });
+          await reconcileCart();
+          return;
+        }
+        toast.error(msg);
         const controller = renewResumenAbort();
         const seq = ++requestSeq.current;
         await loadResumen({ silent: true, signal: controller.signal, seq });
@@ -159,6 +181,7 @@ const Cart = () => {
   return (
     <div className={styles.container}>
       <h2 className={styles.title}>Listado Pedido</h2>{/* GUI2.1.2 */}
+      <Link to="/client/products" className={styles.continueLink}>← Seguir comprando</Link>
       {items.length === 0 ? (
         <p className={styles.empty}>Tu carrito está vacío.</p>
       ) : (
@@ -220,6 +243,12 @@ const Cart = () => {
             })}
           </ul>
           <div className={`${styles.totals} ${refreshing ? styles.totalsRefreshing : ""}`}>
+            {/* CUU2.1 CA 3.a - descuento de la categoría vigente */}
+            {resumen && resumen.descuentoProducto > 0 && (
+              <div className={styles.discountLine}>
+                <span>Descuento categoría {resumen.nombreCategoria} ({resumen.descuentoProducto}%)</span>
+              </div>
+            )}
             {resumen?.precioTotalConDesc != null ? (
               <>
                 <div className={styles.totalLine}><span>Total sin descuento:</span><span>${resumen.precioTotalSinDesc}</span></div>

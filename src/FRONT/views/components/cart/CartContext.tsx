@@ -9,6 +9,8 @@ interface CartContextValue {
   setQuantity: (codProducto: string, cantidad: number) => void;
   removeItem: (codProducto: string) => void;
   clear: () => void;
+  // CUU2.1 CA 1.a (CUR02) - reconciliar cantidades y stock con el catálogo real
+  syncStock: (productos: Array<{ codProducto: string; stockProducto: number }>) => void;
   totalItems: number;
 }
 
@@ -70,12 +72,30 @@ export const CartProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setItems((prev) => prev.filter((p) => p.codProducto !== codProducto));
   };
 
+  // CUU2.1 CA 1.a (CUR02) - quitar productos sin stock y limitar cantidades
+  const syncStock: CartContextValue["syncStock"] = (productos) => {
+    const stockById = new Map(productos.map((p) => [p.codProducto, p.stockProducto]));
+    setItems((prev) =>
+      prev
+        .filter((p) => (stockById.get(p.codProducto) ?? 0) > 0)
+        .map((p) => {
+          const stockProducto = stockById.get(p.codProducto) ?? 0;
+          return {
+            ...p,
+            stockProducto,
+            cantidad: Math.min(p.cantidad, stockProducto),
+          };
+        })
+        .filter((p) => p.cantidad > 0),
+    );
+  };
+
   const clear = () => setItems([]);
 
   const totalItems = useMemo(() => items.reduce((acc, i) => acc + i.cantidad, 0), [items]);
 
   const value = useMemo(
-    () => ({ items, addItem, setQuantity, removeItem, clear, totalItems }),
+    () => ({ items, addItem, setQuantity, removeItem, clear, syncStock, totalItems }),
     [items, totalItems],
   );
 
