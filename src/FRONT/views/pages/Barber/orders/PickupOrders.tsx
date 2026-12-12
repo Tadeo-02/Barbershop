@@ -238,20 +238,20 @@ const PickupOrders = () => {
             : "Pedido cancelado con éxito";
       const mensaje = getResponseMessage(data, fallback) ?? fallback;
 
-      // GUI2.3.4 - Entrega Realizada
+      // GUI2.3.5 - Entrega Realizada
       toast.success(mensaje, {
         id: ACCION_TOAST_ID,
         duration: 2500,
       });
 
-      // GUI2.3.4 - tras cancelar, actualizar el estado local sin volver a buscar
+      // GUI2.3.5 - tras cancelar, actualizar el estado local sin volver a buscar
       // (el backend responde 409 para pedidos cancelados)
       if (accion === "cancelar") {
         setPedido((prev) =>
           prev ? { ...prev, estadoPedido: "Cancelado" } : prev,
         );
       } else {
-        // GUI2.3.4 - refrescar la tarjeta tras cobrar o retirar
+        // GUI2.3.5 - refrescar la tarjeta tras cobrar o retirar
         await cargarPedido(pedido.nroOrden, { silencioso: true });
       }
     } catch (error: unknown) {
@@ -269,7 +269,7 @@ const PickupOrders = () => {
     }
   };
 
-  // GUI2.3.3 - Confirmar Entrega (y confirmación de cancelación)
+  // GUI2.3.4 - Confirmar Entrega (y confirmación de cancelación)
   const confirmarAccion = (accion: AccionPedido) => {
     if (!pedido || accionEnCurso) return;
 
