@@ -7,14 +7,20 @@ import { revokeRefreshTokens } from "../users/Users";
 import { assertEntityExists } from "../lib/entityChecks";
 import { parseValidatedInput } from "../lib/zodHelpers";
 import logger from "../lib/logger";
+import { ahoraArgentina } from "../lib/pedidos";
+import {
+  contarCancelacionesMismoDiaSemestre,
+  MAX_CANCELACIONES_MISMO_DIA_SEMESTRE,
+} from "../lib/sanciones";
+import type { Rol } from "../lib/roles";
 
 // Configurable thresholds (can be overridden by environment variables during testing)
 const INITIAL_TO_MEDIUM_DAYS = parseInt(
-  process.env.INITIAL_TO_MEDIUM_DAYS || "30",
+  process.env.INITIAL_TO_MEDIUM_DAYS || "365",
   10,
 );
 const INITIAL_TO_MEDIUM_COUNT = parseInt(
-  process.env.INITIAL_TO_MEDIUM_COUNT || "5",
+  process.env.INITIAL_TO_MEDIUM_COUNT || "10",
   10,
 );
 
@@ -1145,13 +1151,15 @@ export const checkoutAppointment = async (
   }
 };
 
-export const cancelAppointment = async (codTurno: string) => {
+export const cancelAppointment = async (
+  codTurno: string,
+  actor: { codUsuario: string; rol: Rol },
+) => {
   try {
     // sanitize and validate
     const sanitizedCodTurno = sanitizeInput(codTurno);
-
-    // Calculate cancelation date in the server
-    const fechaDate = new Date();
+    const { fecha: fechaDate } = ahoraArgentina();
+    const hoyIso = fechaDate.toISOString().slice(0, 10);
 
     logger.debug({ codTurno: sanitizedCodTurno }, "Searching turno to cancel");
 
@@ -1170,74 +1178,36 @@ export const cancelAppointment = async (codTurno: string) => {
 
     logger.debug("Turno found, updating state...");
 
-    // update the state of the appointment
+    // @db.Date stores the Argentina calendar date without a time component.
     const existingTurno = await prisma.turno.update({
       where: { codTurno: sanitizedCodTurno },
       data: { fechaCancelacion: fechaDate, estado: "Cancelado" },
     });
 
-    // Verify if the person canceling is a client (doesn't have codSucursal or cuil)
-    const cliente = await prisma.usuarios.findUnique({
-      where: { codUsuario: existingTurno.codCliente },
-      select: { codSucursal: true, cuil: true },
-    });
+    let categoriaDescendida: {
+      anterior: string;
+      nueva: string;
+      descCategoria: string;
+    } | null = null;
+    const fechaTurnoIso = existingTurno.fechaTurno.toISOString().slice(0, 10);
 
-    const esCliente = cliente && !cliente.codSucursal && !cliente.cuil;
-
-    // only aply logic of downgrade if it is a client and canceled the same day
+    // RN19 - solo se sanciona al cliente que cancela su turno el mismo día.
     if (
-      esCliente &&
-      existingTurno.fechaCancelacion == existingTurno.fechaTurno
+      actor.rol === "client" &&
+      actor.codUsuario === existingTurno.codCliente &&
+      fechaTurnoIso === hoyIso
     ) {
-      // Determine range of dates according to the current semester
-      const currentDate = new Date();
-      const currentYear = currentDate.getFullYear();
-      const currentMonth = currentDate.getMonth() + 1; // getMonth() returns 0-11
-
-      let startDate: Date;
-      let endDate: Date;
-
-      if (currentMonth >= 1 && currentMonth <= 6) {
-        // first semester (january a june)
-        startDate = new Date(currentYear, 0, 1); // 1 january
-        endDate = new Date(currentYear, 5, 30, 23, 59, 59); // 30 june
-      } else {
-        // second semester (july a december)
-        startDate = new Date(currentYear, 6, 1); // 1 july
-        endDate = new Date(currentYear, 11, 31, 23, 59, 59); // 31 december
-      }
-
-      // count canceled appointments that were canceled on the same day as the appointment in the current semester
-      const turnosCanceladosMismoDia = await prisma.turno.findMany({
-        where: {
-          codCliente: existingTurno.codCliente,
-          estado: "Cancelado",
-          fechaTurno: {
-            gte: startDate,
-            lte: endDate,
-          },
-          fechaCancelacion: {
-            not: null,
-          },
-        },
-        select: {
-          fechaTurno: true,
-          fechaCancelacion: true,
-        },
-      });
-
-      const canceledSameDayCount = turnosCanceladosMismoDia.filter((turno) => {
-        if (!turno.fechaCancelacion) return false;
-        return (
-          turno.fechaTurno.toISOString().split("T")[0] ===
-          turno.fechaCancelacion.toISOString().split("T")[0]
-        );
-      }).length;
+      const canceledSameDayCount = await contarCancelacionesMismoDiaSemestre(
+        existingTurno.codCliente,
+      );
 
       logger.info("Client has same-day cancellations in semester");
 
-      // If they have 3 or more cancellations on the same day, downgrade their category.
-      if (canceledSameDayCount >= 3) {
+      if (
+        canceledSameDayCount >= MAX_CANCELACIONES_MISMO_DIA_SEMESTRE &&
+        canceledSameDayCount % MAX_CANCELACIONES_MISMO_DIA_SEMESTRE ===
+        0
+      ) {
         // get the current active category of the client
         const categoriaVigenteActual = await prisma.categoria_vigente.findFirst(
           {
@@ -1277,6 +1247,12 @@ export const cancelAppointment = async (codTurno: string) => {
                 },
               });
 
+              categoriaDescendida = {
+                anterior: categoriaActual,
+                nueva: nuevaCategoriaNombre,
+                descCategoria: nuevaCategoria.descCategoria,
+              };
+
               if (nuevaCategoriaNombre === "Vetado") {
                 await revokeRefreshTokens(existingTurno.codCliente);
               }
@@ -1291,7 +1267,7 @@ export const cancelAppointment = async (codTurno: string) => {
     }
 
     logger.info("Turno cancelled successfully");
-    return existingTurno;
+    return { turno: existingTurno, categoriaDescendida };
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : "Unknown error" },

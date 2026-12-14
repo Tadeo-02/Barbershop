@@ -375,6 +375,30 @@ const BarberAppointments: React.FC = () => {
                         </span>
                       </div>
                     )}
+                    {t.estado === "Programado" && client?.telefono && (
+                      <div className={barberStyles.detailRow}>
+                        <span className={barberStyles.detailLabel}>
+                          Teléfono:
+                        </span>
+                        <a
+                          className={barberStyles.detailValue}
+                          href={`tel:${client.telefono}`}
+                        >
+                          {client.telefono}
+                        </a>
+                      </div>
+                    )}
+                    {t.estado === "Programado" && client?.email && (
+                      <div className={barberStyles.detailRow}>
+                        <span className={barberStyles.detailLabel}>Email:</span>
+                        <a
+                          className={barberStyles.detailValue}
+                          href={`mailto:${client.email}`}
+                        >
+                          {client.email}
+                        </a>
+                      </div>
+                    )}
                     {branch && (
                       <div className={barberStyles.detailRow}>
                         <span className={barberStyles.detailLabel}>
