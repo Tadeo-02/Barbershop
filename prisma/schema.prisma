@@ -161,6 +161,8 @@ model Producto {
   descProducto   String        @db.VarChar(250)
   precioProducto Float         @db.Float
   stockProducto  Int
+  // Soporte administrativo - imagen de producto (ruta relativa)
+  imagenProducto String?       @db.VarChar(255)
   lineasPedido   LineaPedido[]
 
   @@map("productos")

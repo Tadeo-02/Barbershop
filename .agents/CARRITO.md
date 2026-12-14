@@ -20,7 +20,7 @@ Estamos agregando al sistema de turnos de Mecha's Barbershop un carrito de compr
 ## Modelo de datos (Prisma, MySQL, PK UUID como el resto)
 Imitá el estilo de `Turno`/`Categoria` (`@id @default(dbgenerated("(uuid())")) @db.VarChar(36)`, `@@map`, índices de FK). Los clientes y barberos son `usuarios` (no hay tablas Cliente/Barbero). Excepción: `Pedido.nroOrden` NO es UUID; es un código corto único de 6 caracteres (RN7).
 
-- Producto (tabla `productos`): codProducto, nombreProducto, descProducto, precioProducto (Float), stockProducto (Int).
+- Producto (tabla `productos`): codProducto, nombreProducto, descProducto, precioProducto (Float), stockProducto (Int), imagenProducto (String 255, opcional, ruta relativa `/images/productos/<uuid>.(jpg|png|webp)`).
 - Pedido (tabla `pedidos`): nroOrden (código corto de 6 caracteres, alfabeto sin 0/1/I/L/O, se muestra `ABC-123`), fechaPedido (Date), horaPedido (Time), estadoPedido (String 20), metodoPago (String 20, opcional hasta el checkout), precioTotalSinDesc (Float), precioTotalConDesc (Float, opcional), codCliente (FK usuarios), codSucursal (FK sucursales, opcional hasta el checkout), nombreEncargado, apellidoEncargado, telefonoEncargado (opcionales hasta el checkout).
 - LineaPedido (tabla `lineas_pedido`): codLineaPedido (UUID), nroOrden (FK), codProducto (FK), cantidadProd (Int), precioUnitario (Float, precio al momento de la compra), subtotal (Float). Unique(nroOrden, codProducto).
 
@@ -53,6 +53,7 @@ CUU2.1: GUI2.1.1 Seleccionar Productos, GUI2.1.2 Listado Pedido, GUI2.1.3 Pedido
 
 ## API (todas con authMiddleware + csrfProtection en escrituras + requireRole + limiters, igual que los routers existentes)
 - Admin: CRUD /productos (rol admin). GET /productos para cualquier usuario autenticado.
+- Soporte administrativo - imagen de producto: `PUT /productos/:codProducto/imagen` (multipart, campo `imagen`) y `DELETE /productos/:codProducto/imagen`, ambos con rol admin y los mismos middlewares de escritura.
 - Cliente: POST /pedidos/resumen (paso 3, no persiste), POST /pedidos (confirmar compra), PUT /pedidos/:nroOrden/cobro (paso 2), POST /pedidos/:nroOrden/billetera/pagar (paso 3), GET /pedidos/mis-pedidos, GET /pedidos/:nroOrden, PUT /pedidos/:nroOrden/cancelar.
 - Barbero: GET /pedidos/retiro/:nroOrden, PUT /pedidos/:nroOrden/cobro-efectivo, PUT /pedidos/:nroOrden/retirar, PUT /pedidos/:nroOrden/cancelar.
 - Admin: GET /pedidos/registro (registro de solo lectura, filtros `estado` y `codSucursal`), POST /pedidos/vencidos/cancelar (disparo manual de la cancelación automática).

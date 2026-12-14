@@ -93,7 +93,8 @@ app.use(securityMonitor());
 
 // Other Middleware
 app.use(methodOverride("_method"));
-app.use(express.static(path.join(__dirname, "public")));
+// Soporte administrativo - imagen de producto: public/ se sirve desde la raíz
+app.use(express.static(path.join(process.cwd(), "public")));
 
 // View engine setup
 app.set("view engine", "ejs");

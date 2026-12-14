@@ -63,11 +63,14 @@ export async function apiFetch(
       ?.split("=")[1] ??
     null;
 
+  // Con FormData el navegador debe fijar el Content-Type (boundary)
+  const isFormData = options.body instanceof FormData;
+
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
     headers: {
-      "Content-Type": "application/json",
+      ...(isFormData ? {} : { "Content-Type": "application/json" }),
       ...(token ? { "X-CSRF-Token": token } : {}),
       ...options.headers,
     },
@@ -96,7 +99,7 @@ export async function apiFetch(
           ...options,
           credentials: "include",
           headers: {
-            "Content-Type": "application/json",
+            ...(isFormData ? {} : { "Content-Type": "application/json" }),
             ...(retryToken ? { "X-CSRF-Token": retryToken } : {}),
             ...options.headers,
           },

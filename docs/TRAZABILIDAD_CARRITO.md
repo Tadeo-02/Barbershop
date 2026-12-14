@@ -240,6 +240,8 @@ Todas las rutas se montan en `/pedidos` (`index.ts:114`) salvo productos
 | POST | `/pedidos/vencidos/cancelar` | admin | Sí | `orders.controller.ts:326` |
 | GET | `/productos` | autenticado | No | `base.controller.ts:51` |
 | POST/PUT/DELETE | `/productos/...` | admin | Sí | `products.router.ts:16-45` |
+| PUT | `/productos/:codProducto/imagen` | admin | Sí (multipart, campo `imagen`) | `productImages.controller.ts` |
+| DELETE | `/productos/:codProducto/imagen` | admin | Sí | `productImages.controller.ts` |
 
 Detalles de middlewares: `/pedidos/resumen` usa `requireRole("client")` y
 `userLimiter`; las escrituras agregan `csrfProtection`, `userModificationLimiter` y
@@ -269,7 +271,7 @@ una lista de listas. Esta regla ya está aplicada en todos los handlers de pedid
 
 | Modelo | Tabla | Campos usados por el carrito |
 |:-|:-|:-|
-| `Producto` | `productos` | `codProducto`, `nombreProducto`, `descProducto`, `precioProducto`, `stockProducto` |
+| `Producto` | `productos` | `codProducto`, `nombreProducto`, `descProducto`, `precioProducto`, `stockProducto`, `imagenProducto` (ruta relativa opcional) |
 | `Pedido` | `pedidos` | `nroOrden`, `fechaPedido`, `horaPedido`, `estadoPedido`, `metodoPago`, totales, `codCliente`, `codSucursal`, datos del encargado |
 | `LineaPedido` | `lineas_pedido` | `codLineaPedido`, `nroOrden`, `codProducto`, `cantidadProd`, `precioUnitario`, `subtotal` |
 
@@ -283,6 +285,12 @@ normalización de líneas duplicadas en `Orders.ts:31-42`.
 - **ABM de productos (admin):** `src/BACK/Admin/products/*`,
   `src/FRONT/views/pages/Admin/products/*`. Un producto usado en pedidos no se puede
   eliminar (`Products.ts:192-202`).
+- **Imagen de producto (soporte administrativo):** rutas aparte que no cambian el
+  JSON del CRUD: `PUT /productos/:codProducto/imagen` (multipart, campo `imagen`,
+  JPG/PNG/WEBP hasta 2 MB, nombre aleatorio `<uuid>`) y
+  `DELETE /productos/:codProducto/imagen`. Archivos en `public/images/productos/`
+  (se sirven directo desde `public/`); se borran al reemplazar la imagen o eliminar
+  el producto. Placeholder en `public/images/productos/placeholder.svg`.
 - **Registro de pedidos (admin, solo lectura):** `OrdersRegistry.tsx` +
   `GET /pedidos/registro`. Filtra por estado, sucursal y número; no edita pedidos.
 - **Cancelación de vencidos:** botón en el registro admin y scheduler del backend.

@@ -4,6 +4,8 @@ import { Link } from "react-router-dom";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/apiFetch";
 import { useCart } from "../../components/cart/CartContext";
+// Soporte administrativo - imagen de producto
+import ProductImage from "../../components/products/ProductImage";
 import type { Product } from "../../../types/product";
 import styles from "./Products.module.css";
 
@@ -99,6 +101,13 @@ const Products = () => {
         <ul className={styles.list}>
           {products.map((p) => (
             <li key={p.codProducto} className={styles.card}>
+              {/* Soporte administrativo - imagen de producto // CUU2.1 paso 1 */}
+              <ProductImage
+                src={p.imagenProducto}
+                alt={p.nombreProducto}
+                className={styles.productImage}
+                loading="lazy"
+              />
               <div className={styles.info}>
                 <div className={styles.name}>{p.nombreProducto}</div>
                 <div className={styles.desc}>{p.descProducto}</div>

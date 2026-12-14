@@ -1,4 +1,6 @@
 ﻿import * as controller from "./products.controller";
+import * as imageController from "./productImages.controller";
+import { uploadProductImage } from "./productImageUpload";
 import createRouter from "../../base/base.router";
 import { Router } from "express";
 import {
@@ -43,5 +45,27 @@ const router: Router = createRouter(controller, {
     ],
   },
 });
+
+// Soporte administrativo - imagen de producto (rutas aparte, JSON intacto)
+router.put(
+  "/:codProducto/imagen",
+  authMiddleware,
+  csrfProtection,
+  requireRole("admin"),
+  userModificationLimiter,
+  standardDeduplication,
+  uploadProductImage,
+  imageController.updateImagen,
+);
+
+router.delete(
+  "/:codProducto/imagen",
+  authMiddleware,
+  csrfProtection,
+  requireRole("admin"),
+  userModificationLimiter,
+  standardDeduplication,
+  imageController.destroyImagen,
+);
 
 export default router;

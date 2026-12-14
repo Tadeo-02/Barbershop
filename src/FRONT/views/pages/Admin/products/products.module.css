@@ -190,6 +190,28 @@ body {
   justify-content: stretch;
 }
 
+/* Soporte administrativo - imagen de producto */
+.productThumb {
+  width: 60px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 8px;
+  flex-shrink: 0;
+  background-color: var(--color-surface-light-1);
+  border: 1px solid var(--color-gray-100);
+}
+
+.imagePreview {
+  display: block;
+  width: 100%;
+  max-width: 260px;
+  max-height: 220px;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid var(--color-gray-100);
+  margin-bottom: 10px;
+}
+
 .productInfo {
   flex: 1;
   display: flex;

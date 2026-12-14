@@ -15,6 +15,8 @@ export interface OrderResumenLinea {
   precioProducto: number;
   cantidadProd: number;
   subtotal: number;
+  // Soporte administrativo - imagen de producto
+  imagenProducto: string | null;
 }
 
 export interface OrderResumen {

@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import styles from "./products.module.css";
 import toast from "react-hot-toast";
 import { showConfirmActionToast } from "../../../components/Admin/confirmActionToast";
+// Soporte administrativo - imagen de producto
+import ProductImage from "../../../components/products/ProductImage";
 import { apiFetch } from "../../../lib/apiFetch";
 import { getResponseMessage, readJsonSafely } from "../../../lib/apiResponse";
 import type { Product } from "../../../../types/product";
@@ -88,6 +90,11 @@ const IndexProducts = () => {
         <ul>
           {productos.map((producto, idx) => (
             <li key={producto.codProducto || idx}>
+              <ProductImage
+                src={producto.imagenProducto}
+                alt={producto.nombreProducto}
+                className={styles.productThumb}
+              />
               <div className={styles.productInfo}>
                 <div className={styles.productTitle}>{producto.nombreProducto}</div>
                 <div className={styles.productDescription}>{producto.descProducto}</div>

@@ -2,6 +2,8 @@
 .title { font-size: 1.7rem; color: var(--color-gray-950); text-align: center; margin-bottom: var(--space-4); font-weight: 700; }
 .list { list-style: none; padding: 0; display: grid; gap: 12px; }
 .card { background: var(--color-surface-light-1); border: 1px solid var(--color-gray-100); border-radius: 8px; padding: var(--space-3); display: flex; flex-direction: column; gap: 10px; }
+/* Soporte administrativo - imagen de producto */
+.productImage { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; background: var(--color-gray-100); }
 .info { display: flex; flex-direction: column; gap: 4px; }
 .name { font-size: 1.1rem; font-weight: 700; color: var(--color-gray-700); }
 .desc { color: var(--color-gray-450); font-size: 0.95rem; }
@@ -18,4 +20,4 @@
 .cartBarTotal { font-size: 1rem; font-weight: 700; color: var(--color-gray-700); }
 .cartBarButton { padding: 10px 16px; border-radius: 8px; background: var(--color-primary); color: var(--color-white); font-weight: 600; text-decoration: none; white-space: nowrap; }
 .cartBarButton:hover { background: var(--color-blue-dark); }
-@media (min-width: 769px) { .card { flex-direction: row; justify-content: space-between; align-items: center; } .actions { flex-wrap: nowrap; } .addButton { flex: 0 0 auto; } .cartBar { bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); padding: 12px var(--space-7); } }
+@media (min-width: 769px) { .card { flex-direction: row; justify-content: space-between; align-items: center; } .productImage { flex: 0 0 160px; width: 160px; } .actions { flex-wrap: nowrap; } .addButton { flex: 0 0 auto; } .cartBar { bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); padding: 12px var(--space-7); } }

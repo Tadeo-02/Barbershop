@@ -4,6 +4,7 @@ import { z } from "zod";
 import { ProductSchema } from "../../Schemas/productsSchema";
 import { assertEntityExists } from "../../lib/entityChecks";
 import { parseValidatedInput } from "../../lib/zodHelpers";
+import { deleteProductImageFile } from "../../lib/productImages";
 
 // backend functions for Products
 export const store = async (
@@ -179,6 +180,42 @@ export const update = async (
   }
 };
 
+// Soporte administrativo - imagen de producto: actualizar ruta guardada
+export const updateImagen = async (
+  codProducto: string,
+  imagenProducto: string | null,
+) => {
+  try {
+    const sanitizedCodProducto = sanitizeInput(codProducto);
+
+    const updatedProducto = await prisma.producto.update({
+      where: { codProducto: sanitizedCodProducto },
+      data: { imagenProducto },
+    });
+
+    return updatedProducto;
+  } catch (error) {
+    logger.error(
+      { error: error instanceof Error ? error.message : "Unknown error" },
+      "Error updating producto imagen",
+    );
+
+    if (error && typeof error === "object" && "code" in error) {
+      const prismaError = error as { code: string };
+
+      if (prismaError.code === "P2025") {
+        throw new DatabaseError("Producto no encontrado");
+      }
+    }
+
+    if (error instanceof DatabaseError) {
+      throw error;
+    }
+
+    throw new DatabaseError("Error al actualizar la imagen del producto");
+  }
+};
+
 export const destroy = async (codProducto: string) => {
   try {
     const sanitizedCodProducto = sanitizeInput(codProducto);
@@ -204,6 +241,9 @@ export const destroy = async (codProducto: string) => {
     const deletedProducto = await prisma.producto.delete({
       where: { codProducto: sanitizedCodProducto },
     });
+
+    // Soporte administrativo - imagen de producto: borrar archivo (best effort)
+    await deleteProductImageFile(deletedProducto.imagenProducto);
 
     logger.info("Producto deleted successfully");
     return deletedProducto;

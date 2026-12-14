@@ -87,6 +87,8 @@ export const resumen = async (codCliente: string, lineas: LineaInput[]) => {
       precioProducto: producto.precioProducto,
       cantidadProd: linea.cantidad,
       subtotal,
+      // Soporte administrativo - imagen de producto
+      imagenProducto: producto.imagenProducto ?? null,
     };
   });
 

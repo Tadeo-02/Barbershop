@@ -59,6 +59,9 @@ Endpoints principales (todos bajo el backend Express en `:3001`):
 | GET | `/pedidos/registro` | admin |
 | POST | `/pedidos/vencidos/cancelar` | admin |
 
+Las fotos de productos se guardan en `public/images/productos/` (se sirven directo
+desde `public/`, con placeholder en `public/images/productos/placeholder.svg`).
+
 Variables de entorno relevantes: `BILLETERA_MOCK_RECHAZAR=true` fuerza el rechazo
 de la billetera virtual (ver `.env.example`). Los pedidos no retirados se cancelan
 automáticamente a los 7 días hábiles (CUR02 CA 6.a.1 / RN29).

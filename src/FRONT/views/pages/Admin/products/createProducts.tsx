@@ -1,4 +1,5 @@
-﻿import React from "react";
+﻿// Soporte administrativo - imagen de producto
+import React, { useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import styles from "./products.module.css";
 import toast from "react-hot-toast";
@@ -6,11 +7,18 @@ import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { ProductSchema } from "../../../../../BACK/Schemas/productsSchema";
 import { useAbortController } from "../../../components/shared/useAbortController";
+import ProductImage from "../../../components/products/ProductImage";
 import { apiFetch } from "../../../lib/apiFetch";
 import { createResolver } from "../../../lib/zodFormResolver";
 import { handleAbortOrConnectionError } from "../../../lib/toastUtils";
 import { getResponseMessage, readJsonSafely } from "../../../lib/apiResponse";
 import logger from "../../../lib/logger";
+import {
+  ACCEPTED_IMAGE_TYPES_ATTR,
+  uploadProductImageFile,
+  useProductImagePreview,
+  validateProductImageFile,
+} from "./productImageUtils";
 
 const CreateProductSchema = ProductSchema.pick({
   nombreProducto: true,
@@ -24,6 +32,24 @@ type CreateProductForm = z.infer<typeof CreateProductSchema>;
 const CreateProducts: React.FC = () => {
   const navigate = useNavigate();
   const { renew: renewSubmitAbort } = useAbortController();
+  const { file, setFile, previewUrl } = useProductImagePreview();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleImageChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = event.target.files?.[0] ?? null;
+    if (!selected) {
+      setFile(null);
+      return;
+    }
+    const error = validateProductImageFile(selected);
+    if (error) {
+      toast.error(error, { id: "product-image-error" });
+      setFile(null);
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+    setFile(selected);
+  };
 
   const {
     register,
@@ -51,8 +77,42 @@ const CreateProducts: React.FC = () => {
       });
 
       if (res.ok) {
+        const data = await readJsonSafely(res);
+        const created = data as { products?: { codProducto?: string } };
+        const codProducto = created?.products?.codProducto;
+
         toast.success("Producto creado exitosamente", { id: toastId, duration: 2000 });
+
+        // Soporte administrativo - imagen de producto: subir después de guardar
+        if (file) {
+          if (codProducto) {
+            try {
+              const uploadRes = await uploadProductImageFile(codProducto, file);
+              if (!uploadRes.ok) {
+                const uploadData = await readJsonSafely(uploadRes);
+                toast.error(
+                  getResponseMessage(
+                    uploadData,
+                    "Producto guardado, pero no se pudo subir la imagen",
+                  ) || "Producto guardado, pero no se pudo subir la imagen",
+                  { duration: 3000 },
+                );
+              }
+            } catch {
+              toast.error(
+                "Producto guardado, pero no se pudo subir la imagen",
+                { duration: 3000 },
+              );
+            }
+          } else {
+            toast.error("Producto guardado, pero no se pudo subir la imagen", {
+              duration: 3000,
+            });
+          }
+        }
+
         reset();
+        setFile(null);
         setTimeout(() => navigate("/Admin/ProductsPage"), 600);
       } else {
         const data = await readJsonSafely(res);
@@ -141,6 +201,29 @@ const CreateProducts: React.FC = () => {
             />
             {errors.stockProducto && (
               <div className={styles.errorMessage}>{errors.stockProducto.message}</div>
+            )}
+          </div>
+
+          {/* Soporte administrativo - imagen de producto */}
+          <div className={styles.formGroup}>
+            <label className={styles.formLabel} htmlFor="imagenProducto">
+              Imagen del producto (JPG, PNG o WEBP, máx. 2 MB):
+            </label>
+            <input
+              ref={fileInputRef}
+              className={styles.formInput}
+              type="file"
+              id="imagenProducto"
+              accept={ACCEPTED_IMAGE_TYPES_ATTR}
+              onChange={handleImageChange}
+            />
+            {previewUrl && (
+              <ProductImage
+                src={previewUrl}
+                alt="Vista previa de la imagen del producto"
+                className={styles.imagePreview}
+                loading="eager"
+              />
             )}
           </div>
 

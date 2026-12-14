@@ -5,6 +5,8 @@ import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/apiFetch";
 import { getResponseMessage, readJsonSafely } from "../../lib/apiResponse";
 import { useCart } from "../../components/cart/CartContext";
+// Soporte administrativo - imagen de producto
+import ProductImage from "../../components/products/ProductImage";
 import { isAbortError, useAbortController } from "../../components/shared/useAbortController";
 import type { OrderResumen } from "../../../types/order";
 import type { Product } from "../../../types/product";
@@ -194,6 +196,13 @@ const Cart = () => {
               const draft = drafts[l.codProducto] ?? String(currentQty);
               return (
                 <li key={l.codProducto} className={styles.row}>
+                  {/* Soporte administrativo - imagen de producto */}
+                  <ProductImage
+                    src={l.imagenProducto}
+                    alt={l.nombreProducto}
+                    className={styles.thumb}
+                    loading="lazy"
+                  />
                   <div className={styles.info}>
                     <div className={styles.name}>{l.nombreProducto}</div>
                     <div className={styles.desc}>{l.descProducto}</div>

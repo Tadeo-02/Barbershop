@@ -24,6 +24,8 @@ export const OrderResumenLineSchema = z.object({
   precioProducto: z.number(),
   cantidadProd: z.number().int(),
   subtotal: z.number(),
+  // Soporte administrativo - imagen de producto
+  imagenProducto: z.string().nullable(),
 });
 
 export const OrderResumenResponseSchema = z.object({
