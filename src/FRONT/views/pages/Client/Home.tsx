@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { FaCut, FaRegCalendarAlt, FaRegClock } from "react-icons/fa";
+import { FaCut, FaRegCalendarAlt, FaRegClock, FaShoppingBag } from "react-icons/fa";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../components/user/AuthContext";
@@ -12,7 +12,8 @@ import logger from "../../lib/logger";
 import { getTurnoDateTime } from "../../components/shared/appointments";
 import type { AppointmentSummary } from "../../../types/appointment";
 import type { LoyaltyProgress } from "../../../types/user";
-import { formatTime, getDateBadge} from "../../utils/dateUtils";
+import { formatDate, formatTime, getDateBadge } from "../../utils/dateUtils";
+import { fechaLimiteRetiro } from "../../../../BACK/lib/pedidos";
 
 type PedidoResumen = {
   nroOrden: string;
@@ -292,6 +293,19 @@ useEffect(() => {
   const pedidoTotal = nextPedido
     ? (nextPedido.precioTotalConDesc ?? nextPedido.precioTotalSinDesc)
     : 0;
+  // RN29 - fecha límite de retiro (7 días hábiles) a partir de fechaPedido
+  const fechaLimiteTexto = (() => {
+    if (!nextPedido?.fechaPedido) return null;
+    try {
+      const fechaPedido = new Date(nextPedido.fechaPedido);
+      if (Number.isNaN(fechaPedido.getTime())) return null;
+      const limite = fechaLimiteRetiro(fechaPedido);
+      if (Number.isNaN(limite.getTime())) return null;
+      return formatDate(limite.toISOString());
+    } catch {
+      return null;
+    }
+  })();
   const currentDiscount = loyaltyProgress?.currentDiscount ?? null;
 
   const remainingTurns = loyaltyProgress?.turnsUntilNextDiscount ?? null;
@@ -328,6 +342,7 @@ useEffect(() => {
               className={styles.primaryButton}
               onClick={() => navigate("/client/products")}
             >
+              <FaShoppingBag className={styles.buttonIcon} aria-hidden="true" />
               Comprar productos
             </button>
           </div>
@@ -414,21 +429,24 @@ useEffect(() => {
               </div>
               <div className={styles.turnoInfo}>
                 <div className={styles.turnoInfoRow}>
-                  <FaRegClock
-                    className={styles.turnoInfoIcon}
-                    aria-hidden="true"
-                  />
+                  {/* CUU2.4 paso 1 - detalle del pedido */}
                   <span className={styles.turnoInfoText}>
-                    {formatTime(nextPedido.horaPedido)} hs
-                  </span>
-                </div>
-                <div className={styles.turnoInfoRow}>
-                  <span className={styles.turnoInfoText}>
-                    {nextPedido.estadoPedido} ·{" "}
                     {nextPedido.metodoPago ?? "Sin elegir"} · $
                     {pedidoTotal.toFixed(2)}
                   </span>
                 </div>
+                {fechaLimiteTexto && (
+                  <div className={styles.turnoInfoRow}>
+                    {/* RN29 - fecha límite de retiro */}
+                    <FaRegClock
+                      className={styles.turnoInfoIcon}
+                      aria-hidden="true"
+                    />
+                    <span className={styles.turnoInfoText}>
+                      Retirar antes del {fechaLimiteTexto}
+                    </span>
+                  </div>
+                )}
                 <div className={styles.turnoActions}>
                   <Link
                     to={`/client/orders/${nextPedido.nroOrden}`}
