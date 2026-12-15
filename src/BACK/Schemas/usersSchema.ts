@@ -158,6 +158,15 @@ const CategorySummarySchema = CategorySchema.pick({
 
 const LoyaltyProgressSchema = z.object({}).passthrough();
 
+const SancionesSchema = z.object({
+  semestreDesde: z.string(),
+  semestreHasta: z.string(),
+  inasistencias: z.number(),
+  maxInasistencias: z.number(),
+  cancelacionesMismoDia: z.number(),
+  maxCancelaciones: z.number(),
+});
+
 const AppointmentCountsSchema = z.object({
   total: z.number(),
   canceled: z.number(),
@@ -177,6 +186,7 @@ export const UserResponseSchema = UserBaseSchemaExport.omit({
   categoriaActual: CategorySummarySchema.nullable().optional(),
   appointmentCounts: AppointmentCountsSchema.optional(),
   loyaltyProgress: LoyaltyProgressSchema.nullable().optional(),
+  sanciones: SancionesSchema.nullable().optional(),
 });
 
 export type UserResponse = z.infer<typeof UserResponseSchema>;

@@ -69,6 +69,12 @@ const ClientAppointments: React.FC = () => {
   }, [isAuthenticated, user, navigate]);
 
   const handleDelete = async (codTurno: string) => {
+    const turno = turnos.find((item) => item.codTurno === codTurno);
+    const hoy = new Date().toLocaleDateString("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+    });
+    const cancelarHoy = turno?.fechaTurno.slice(0, 10) === hoy;
+
     //Custom confirmation alert
     toast(
       (t) => (
@@ -76,6 +82,12 @@ const ClientAppointments: React.FC = () => {
           <p className={barberStyles.modalTitle}>
             ¿Estás seguro de que deseas cancelar esta reserva?
           </p>
+          {cancelarHoy && (
+            <p>
+              Cancelar el turno el mismo día puede sancionarte con un descenso
+              de categoría.
+            </p>
+          )}
           <div className={barberStyles.modalButtons}>
             <button
               onClick={() => toast.dismiss(t.id)}
@@ -117,11 +129,23 @@ const ClientAppointments: React.FC = () => {
       });
 
       if (response.ok) {
-        await readJsonSafely(response);
+        const responseData = await readJsonSafely<{
+          categoriaDescendida?: {
+            nueva: string;
+            descCategoria: string;
+          } | null;
+        }>(response);
         toast.success("Turno cancelado correctamente", {
           id: toastId,
           duration: 2000,
         });
+        if (responseData?.categoriaDescendida) {
+          const { nueva, descCategoria } = responseData.categoriaDescendida;
+          toast(
+            `Fue bajado de categoría. Ahora le corresponde la siguiente categoría: ${nueva}${descCategoria ? ` - ${descCategoria}` : ""}.`,
+            { duration: 6000 },
+          );
+        }
 
         // update localState of the appointment instead of removing it
         setTurnos(

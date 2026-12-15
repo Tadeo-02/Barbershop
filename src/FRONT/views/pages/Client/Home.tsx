@@ -18,7 +18,7 @@ import { handleAbortOrConnectionError } from "../../lib/toastUtils";
 import logger from "../../lib/logger";
 import { getTurnoDateTime } from "../../components/shared/appointments";
 import type { AppointmentSummary } from "../../../types/appointment";
-import type { LoyaltyProgress } from "../../../types/user";
+import type { LoyaltyProgress, SancionesProgress } from "../../../types/user";
 import { formatDate, formatTime, getDateBadge } from "../../utils/dateUtils";
 import { formatMoney } from "../../utils/moneyUtils";
 // CUU2.4 paso 1
@@ -48,6 +48,14 @@ const getPedidoDateTime = (pedido: PedidoResumen): number => {
   return new Date(`${fecha}T${hora || "00:00:00"}Z`).getTime();
 };
 
+const formatSemestreDate = (fecha: string): string =>
+  new Date(`${fecha}T00:00:00Z`).toLocaleDateString("es-AR", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+
 const Home = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -67,6 +75,8 @@ const Home = () => {
   const [hasCheckedNextPedido, setHasCheckedNextPedido] = useState(false);
   const [loyaltyProgress, setLoyaltyProgress] =
     useState<LoyaltyProgress | null>(null);
+  const [sanciones, setSanciones] = useState<SancionesProgress | null>(null);
+  const [sancionesRefreshKey, setSancionesRefreshKey] = useState(0);
   const [loadingLoyalty, setLoadingLoyalty] = useState(false);
 
   const greetingName = user?.nombre?.trim();
@@ -133,6 +143,7 @@ const Home = () => {
           duration: 2000,
         });
         setNextTurno(null);
+        setSancionesRefreshKey((current) => current + 1);
       } else if (response.status === 404) {
         toast.error("Turno no encontrado", { id: toastId, duration: 2000 });
       } else {
@@ -267,6 +278,7 @@ useEffect(() => {
     const loadLoyaltyProgress = async () => {
       if (!user?.codUsuario) {
         setLoyaltyProgress(null);
+        setSanciones(null);
         setLoadingLoyalty(false);
         return;
       }
@@ -286,10 +298,12 @@ useEffect(() => {
         const data = await res.json();
         const profile = data?.success && data.data ? data.data : data;
         setLoyaltyProgress(profile?.loyaltyProgress ?? null);
+        setSanciones(profile?.sanciones ?? null);
       } catch (error) {
         if (isAbortError(error)) return;
         logger.error("Error fetching loyalty progress:", error);
         setLoyaltyProgress(null);
+        setSanciones(null);
       } finally {
         setLoadingLoyalty(false);
       }
@@ -297,7 +311,12 @@ useEffect(() => {
 
     void loadLoyaltyProgress();
     return abortLoyaltyAbort;
-  }, [user?.codUsuario, renewLoyaltyAbort, abortLoyaltyAbort]);
+  }, [
+    user?.codUsuario,
+    renewLoyaltyAbort,
+    abortLoyaltyAbort,
+    sancionesRefreshKey,
+  ]);
 
   const barber = nextTurno?.usuarios_turnos_codBarberoTousuarios;
   const branch = barber?.sucursales;
@@ -551,6 +570,38 @@ useEffect(() => {
                 </p>
               )}
             </>
+          )}
+        </div>
+
+        <div className={styles.sectionHeader}>
+          <h3 className={styles.sectionTitle}>
+            Tus inasistencias y cancelaciones del semestre
+          </h3>
+        </div>
+        <div className={styles.loyaltyCard}>
+          {sanciones ? (
+            <div className={styles.discountContent}>
+              <p className={styles.loyaltyMessage}>
+                Semestre: {formatSemestreDate(sanciones.semestreDesde)} -{" "}
+                {formatSemestreDate(sanciones.semestreHasta)}
+              </p>
+              <p className={styles.loyaltyMessage}>
+                Inasistencias: {sanciones.inasistencias} de{" "}
+                {sanciones.maxInasistencias} (llegar a{" "}
+                {sanciones.maxInasistencias} te deja en categoría Vetado)
+              </p>
+              <p className={styles.loyaltyMessage}>
+                Cancelaciones el mismo día: {sanciones.cancelacionesMismoDia}{" "}
+                de {sanciones.maxCancelaciones} (llegar a{" "}
+                {sanciones.maxCancelaciones} te baja de categoría)
+              </p>
+            </div>
+          ) : (
+            <p className={styles.cardEmpty}>
+              {loadingLoyalty
+                ? "Cargando recuento de sanciones..."
+                : "Sin información disponible."}
+            </p>
           )}
         </div>
       </section>

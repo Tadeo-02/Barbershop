@@ -32,6 +32,15 @@ export interface LoyaltyProgress {
   isThisTurnEligible?: boolean | null;
 }
 
+export interface SancionesProgress {
+  semestreDesde: string;
+  semestreHasta: string;
+  inasistencias: number;
+  maxInasistencias: number;
+  cancelacionesMismoDia: number;
+  maxCancelaciones: number;
+}
+
 export interface UserProfile extends User {
   categoriaActual: {
     codCategoria: string;
@@ -41,6 +50,7 @@ export interface UserProfile extends User {
     descuentoProducto: number;
     fechaInicio: string;
   } | null;
+  sanciones?: SancionesProgress | null;
 }
 
 export interface ProfileHydrationResponse {

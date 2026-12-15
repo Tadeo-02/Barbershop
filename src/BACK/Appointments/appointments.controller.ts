@@ -228,12 +228,21 @@ export const cancelAppointment = async (
   try {
     const { codTurno } = req.params;
 
-    const result = await model.cancelAppointment(codTurno);
-    const safeResult = sanitizeOutput(AppointmentOutputSchema, result);
+    if (!req.user) {
+      res.status(401).json({ success: false, message: "No autenticado" });
+      return;
+    }
+
+    const result = await model.cancelAppointment(codTurno, {
+      codUsuario: req.user.codUsuario,
+      rol: req.user.rol,
+    });
+    const safeResult = sanitizeOutput(AppointmentOutputSchema, result.turno);
 
     res.status(200).json({
       success: true,
       data: safeResult,
+      categoriaDescendida: result.categoriaDescendida,
     });
   } catch (error: unknown) {
     res.status(500).json({

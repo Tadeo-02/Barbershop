@@ -20,13 +20,21 @@ import {
 import { assertEntityExists } from "../lib/entityChecks";
 import { parseValidatedInput } from "../lib/zodHelpers";
 import logger from "../lib/logger";
+import {
+  contarCancelacionesMismoDiaSemestre,
+  contarInasistenciasSemestre,
+  getSemestreActual,
+  MAX_CANCELACIONES_MISMO_DIA_SEMESTRE,
+  MAX_INASISTENCIAS_SEMESTRE,
+} from "../lib/sanciones";
+import { ahoraArgentina } from "../lib/pedidos";
 
 const INITIAL_TO_MEDIUM_DAYS = parseInt(
-  process.env.INITIAL_TO_MEDIUM_DAYS || "30",
+  process.env.INITIAL_TO_MEDIUM_DAYS || "365",
   10,
 );
 const INITIAL_TO_MEDIUM_COUNT = parseInt(
-  process.env.INITIAL_TO_MEDIUM_COUNT || "5",
+  process.env.INITIAL_TO_MEDIUM_COUNT || "10",
   10,
 );
 const MEDIUM_TO_PREMIUM_YEARS = parseInt(
@@ -445,6 +453,25 @@ export const findByIdWithCategory = async (codUsuario: string) => {
       sanitizedCodUsuario,
       categoriaActual,
     );
+    const esCliente = usuario.cuil === null;
+    let sanciones = null;
+    if (esCliente) {
+      const { fecha: hoy } = ahoraArgentina();
+      const { desde, hasta } = getSemestreActual(hoy);
+      const [inasistencias, cancelacionesMismoDia] = await Promise.all([
+        contarInasistenciasSemestre(sanitizedCodUsuario),
+        contarCancelacionesMismoDiaSemestre(sanitizedCodUsuario),
+      ]);
+      sanciones = {
+        semestreDesde: desde.toISOString().slice(0, 10),
+        semestreHasta: hasta.toISOString().slice(0, 10),
+        inasistencias,
+        maxInasistencias: MAX_INASISTENCIAS_SEMESTRE,
+        cancelacionesMismoDia,
+        maxCancelaciones: MAX_CANCELACIONES_MISMO_DIA_SEMESTRE,
+      };
+    }
+
     return {
       ...usuario,
       categoriaActual: categoriaActual
@@ -458,6 +485,7 @@ export const findByIdWithCategory = async (codUsuario: string) => {
           }
         : null,
       loyaltyProgress,
+      sanciones,
       categoria_vigente: undefined, // Remove for cleaning the response
     };
   } catch (error) {
