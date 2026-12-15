@@ -1,0 +1,1 @@
+ALTER TABLE turnos ADD COLUMN canceladoPor VARCHAR(20) NULL;

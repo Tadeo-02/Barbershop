@@ -12,6 +12,7 @@ import { getResponseMessage, readJsonSafely, unwrapArray } from "../../lib/apiRe
 import { handleAbortOrConnectionError } from "../../lib/toastUtils";
 import { ensureAuthenticatedUser } from "../../lib/authUtils";
 import logger from "../../lib/logger";
+import { getCategoryDowngradeToastMessage } from "../../utils/appointmentMessages";
 
 const ClientAppointments: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
@@ -29,8 +30,6 @@ const ClientAppointments: React.FC = () => {
         return barberStyles.statusCancelado;
       case "Cobrado":
         return barberStyles.statusCobrado;
-      case "Sin cobrar":
-        return barberStyles.statusSinCobrar;
       case "No asistido":
         return barberStyles.statusNoAsistido;
       default:
@@ -140,9 +139,8 @@ const ClientAppointments: React.FC = () => {
           duration: 2000,
         });
         if (responseData?.categoriaDescendida) {
-          const { nueva, descCategoria } = responseData.categoriaDescendida;
           toast(
-            `Fue bajado de categoría. Ahora le corresponde la siguiente categoría: ${nueva}${descCategoria ? ` - ${descCategoria}` : ""}.`,
+            getCategoryDowngradeToastMessage(responseData.categoriaDescendida),
             { duration: 6000 },
           );
         }
@@ -186,7 +184,6 @@ const ClientAppointments: React.FC = () => {
           <option value="Todos">Todos los estados</option>
           <option value="Programado">Programado</option>
           <option value="Cobrado">Cobrado</option>
-          <option value="Sin cobrar">Sin cobrar</option>
           <option value="Cancelado">Cancelado</option>
           <option value="No asistido">No asistido</option>
         </select>

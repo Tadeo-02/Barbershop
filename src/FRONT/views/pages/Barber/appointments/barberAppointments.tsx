@@ -67,8 +67,6 @@ const BarberAppointments: React.FC = () => {
         return barberStyles.statusCancelado;
       case "Cobrado":
         return barberStyles.statusCobrado;
-      case "Sin cobrar":
-        return barberStyles.statusSinCobrar;
       case "No asistido":
         return barberStyles.statusNoAsistido;
       default:
@@ -316,7 +314,6 @@ const BarberAppointments: React.FC = () => {
           <option value="Todos">Todos los estados</option>
           <option value="Programado">Programado</option>
           <option value="Cobrado">Cobrado</option>
-          <option value="Sin cobrar">Sin cobrar</option>
           <option value="Cancelado">Cancelado</option>
           <option value="No asistido">No asistido</option>
         </select>

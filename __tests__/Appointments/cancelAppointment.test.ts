@@ -7,6 +7,7 @@ const { prismaMock, transactionMock, billAppointmentMock, revokeRefreshTokensMoc
       findFirst: vi.fn(),
       update: vi.fn(),
       findMany: vi.fn(),
+      count: vi.fn(),
     },
     categoria_vigente: {
       findFirst: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock("../../src/BACK/lib/logger", () => ({
 import {
   cancelAppointment,
   checkoutAppointment,
+  markAsNoShow,
 } from "../../src/BACK/Appointments/Appointments";
 
 const appointmentDate = new Date("2026-03-09T00:00:00.000Z");
@@ -104,6 +106,7 @@ describe("cancelAppointment", () => {
       expect.objectContaining({
         data: {
           fechaCancelacion: new Date("2026-03-09T00:00:00.000Z"),
+          canceladoPor: "cliente",
           estado: "Cancelado",
         },
       }),
@@ -123,6 +126,11 @@ describe("cancelAppointment", () => {
       rol: "barber",
     });
 
+    expect(prismaMock.turno.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ canceladoPor: "barbero" }),
+      }),
+    );
     expect(prismaMock.turno.findMany).not.toHaveBeenCalled();
     expect(prismaMock.categoria_vigente.create).not.toHaveBeenCalled();
     expect(result.categoriaDescendida).toBeNull();
@@ -161,6 +169,96 @@ describe("cancelAppointment", () => {
 
     expect(prismaMock.categoria_vigente.create).not.toHaveBeenCalled();
     expect(result.categoriaDescendida).toBeNull();
+  });
+
+  it.each([
+    {
+      count: 6,
+      categories: ["Medium", "Inicial"],
+      expectedLatest: "Inicial",
+    },
+    {
+      count: 9,
+      categories: ["Medium", "Inicial", "Vetado"],
+      expectedLatest: "Vetado",
+    },
+  ])(
+    "keeps the cancellation count cumulative at $count cancellations",
+    async ({ count, categories, expectedLatest }) => {
+      const currentCategories = ["Premium", "Medium", "Inicial"];
+      categories.forEach((_newCategory, index) => {
+        prismaMock.categoria_vigente.findFirst.mockResolvedValueOnce({
+          categorias: { nombreCategoria: currentCategories[index] },
+        });
+      });
+      prismaMock.categoria.findFirst.mockImplementation(
+        async ({ where }: { where: { nombreCategoria: string } }) => ({
+          codCategoria: `CAT-${where.nombreCategoria}`,
+          descCategoria: where.nombreCategoria,
+        }),
+      );
+      for (let cancellationCount = 1; cancellationCount <= count; cancellationCount += 1) {
+        prismaMock.turno.findMany.mockResolvedValueOnce(
+          sameDayCancellations(cancellationCount),
+        );
+      }
+
+      let result: Awaited<ReturnType<typeof cancelAppointment>> | undefined;
+      for (let cancellationCount = 1; cancellationCount <= count; cancellationCount += 1) {
+        result = await cancelAppointment("TURN-1", clientActor);
+      }
+
+      expect(prismaMock.categoria_vigente.create).toHaveBeenCalledTimes(
+        categories.length,
+      );
+      expect(
+        prismaMock.categoria_vigente.create.mock.calls.map(
+          ([args]) => args.data.codCategoria,
+        ),
+      ).toEqual(categories.map((nombreCategoria) => `CAT-${nombreCategoria}`));
+      expect(result?.categoriaDescendida?.nueva).toBe(expectedLatest);
+      if (expectedLatest === "Vetado") {
+        expect(revokeRefreshTokensMock).toHaveBeenCalledWith("CLIENT-1");
+      }
+    },
+  );
+
+  it("uses the semester no-show helper and still vetoes at the third absence", async () => {
+    prismaMock.turno.findUnique.mockResolvedValue({
+      codTurno: "TURN-1",
+      codCliente: "CLIENT-1",
+      fechaTurno: new Date("2026-03-10T00:00:00.000Z"),
+      horaHasta: new Date("1970-01-01T00:00:00.000Z"),
+      estado: "Programado",
+    });
+    prismaMock.turno.update.mockResolvedValue({
+      codTurno: "TURN-1",
+      codCliente: "CLIENT-1",
+      estado: "No asistido",
+    });
+    prismaMock.turno.count.mockResolvedValue(3);
+    prismaMock.categoria.findFirst.mockResolvedValue({
+      codCategoria: "CAT-VETADO",
+    });
+
+    await markAsNoShow("TURN-1");
+
+    expect(prismaMock.turno.count).toHaveBeenCalledWith({
+      where: {
+        codCliente: "CLIENT-1",
+        estado: "No asistido",
+        fechaTurno: {
+          gte: new Date("2026-01-01T00:00:00.000Z"),
+          lte: new Date("2026-06-30T00:00:00.000Z"),
+        },
+      },
+    });
+    expect(prismaMock.categoria_vigente.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ codCategoria: "CAT-VETADO" }),
+      }),
+    );
+    expect(revokeRefreshTokensMock).toHaveBeenCalledWith("CLIENT-1");
   });
 
   it("promotes an Inicial client after 365 days and the tenth paid cut", async () => {

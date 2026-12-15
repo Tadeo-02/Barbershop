@@ -21,6 +21,7 @@ import type { AppointmentSummary } from "../../../types/appointment";
 import type { LoyaltyProgress, SancionesProgress } from "../../../types/user";
 import { formatDate, formatTime, getDateBadge } from "../../utils/dateUtils";
 import { formatMoney } from "../../utils/moneyUtils";
+import { getCategoryDowngradeToastMessage } from "../../utils/appointmentMessages";
 // CUU2.4 paso 1
 import { fechaLimiteRetiro, formatearNroOrden } from "../../../../BACK/lib/pedidos";
 
@@ -88,12 +89,25 @@ const Home = () => {
 
   const handleCancelarTurno = (codTurno: string) => {
     if (isCancelling) return;
+    const hoy = new Date().toLocaleDateString("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+    });
+    const cancelarHoy =
+      nextTurno?.codTurno === codTurno &&
+      nextTurno.fechaTurno.slice(0, 10) === hoy;
+
     toast(
       (t) => (
         <div className={styles.modalContainer}>
           <p className={styles.modalTitle}>
             ¿Estás seguro de que deseas cancelar esta reserva?
           </p>
+          {cancelarHoy && (
+            <p>
+              Cancelar el turno el mismo día puede sancionarte con un descenso
+              de categoría.
+            </p>
+          )}
           <div className={styles.modalButtons}>
             <button
               onClick={() => toast.dismiss(t.id)}
@@ -137,11 +151,21 @@ const Home = () => {
       });
 
       if (response.ok) {
-        await readJsonSafely(response);
+        const responseData = await readJsonSafely<{
+          categoriaDescendida?: {
+            nueva: string;
+            descCategoria?: string | null;
+          } | null;
+        }>(response);
         toast.success("Turno cancelado correctamente", {
           id: toastId,
           duration: 2000,
         });
+        if (responseData?.categoriaDescendida) {
+          toast(getCategoryDowngradeToastMessage(responseData.categoriaDescendida), {
+            duration: 6000,
+          });
+        }
         setNextTurno(null);
         setSancionesRefreshKey((current) => current + 1);
       } else if (response.status === 404) {
@@ -591,9 +615,13 @@ useEffect(() => {
                 {sanciones.maxInasistencias} te deja en categoría Vetado)
               </p>
               <p className={styles.loyaltyMessage}>
-                Cancelaciones el mismo día: {sanciones.cancelacionesMismoDia}{" "}
-                de {sanciones.maxCancelaciones} (llegar a{" "}
-                {sanciones.maxCancelaciones} te baja de categoría)
+                Cancelaciones el mismo día: {sanciones.cancelacionesMismoDia}.
+                {" "}Próximo descenso a las{" "}
+                {(Math.floor(
+                  sanciones.cancelacionesMismoDia / sanciones.maxCancelaciones,
+                ) +
+                  1) *
+                  sanciones.maxCancelaciones}
               </p>
             </div>
           ) : (

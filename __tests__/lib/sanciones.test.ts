@@ -78,6 +78,7 @@ describe("sanciones helpers", () => {
         where: expect.objectContaining({
           codCliente: "CLIENT-1",
           estado: "Cancelado",
+          canceladoPor: "cliente",
           fechaTurno: {
             gte: new Date("2026-01-01T00:00:00.000Z"),
             lte: new Date("2026-06-30T00:00:00.000Z"),

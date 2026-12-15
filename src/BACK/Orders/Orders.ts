@@ -60,7 +60,7 @@ export const resumen = async (codCliente: string, lineas: LineaInput[]) => {
   const validated = parseValidatedInput(OrderResumenInputSchema, { lineas });
   const normalized = normalizeLineas(validated.lineas);
 
-  // CUU2.1 CA 3.a / RN23 - obtener categoría vigente del cliente (Vetado sí puede comprar)
+  // RN23: el Vetado no puede acceder al sistema, no llega a esta rama.
   const usuario = await findByIdWithCategory(sanitizedCodCliente);
   const descuentoProductoPct = usuario.categoriaActual?.descuentoProducto ?? 0;
 
@@ -114,7 +114,7 @@ export const confirmarCompra = async (codCliente: string, lineas: LineaInput[]) 
   const validated = parseValidatedInput(OrderResumenInputSchema, { lineas });
   const normalized = normalizeLineas(validated.lineas);
 
-  // CUU2.1 CA 3.a / RN23 - categoría vigente para descuento
+  // RN23: el Vetado no puede acceder al sistema, no llega a esta rama.
   const usuario = await findByIdWithCategory(sanitizedCodCliente);
   const descuentoProductoPct = usuario.categoriaActual?.descuentoProducto ?? 0;
 
@@ -693,7 +693,7 @@ export const misPedidos = async (codCliente: string) => {
       },
     });
 
-    // CUU2.4 CA 1.a - sin pedidos el listado queda vac�o (200)
+    // CUU2.4 CA 1.a - sin pedidos el listado queda vacío (200)
     return pedidos.map((pedido) => ({
       nroOrden: pedido.nroOrden,
       fechaPedido: pedido.fechaPedido,

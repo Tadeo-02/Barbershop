@@ -25,6 +25,7 @@ model Turno {
   precioTurno                          Float?       @db.Float
   metodoPago                           String?      @db.VarChar(20)
   fechaCancelacion                     DateTime?    @db.Date
+  canceladoPor                         String?      @db.VarChar(20)
   codBarbero                           String       @db.VarChar(36)
   fechaTurno                           DateTime     @db.Date
   horaDesde                            DateTime     @db.Time(0)

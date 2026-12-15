@@ -9,8 +9,10 @@ import { parseValidatedInput } from "../lib/zodHelpers";
 import logger from "../lib/logger";
 import { ahoraArgentina } from "../lib/pedidos";
 import {
+  contarInasistenciasSemestre,
   contarCancelacionesMismoDiaSemestre,
   MAX_CANCELACIONES_MISMO_DIA_SEMESTRE,
+  MAX_INASISTENCIAS_SEMESTRE,
 } from "../lib/sanciones";
 import type { Rol } from "../lib/roles";
 
@@ -1179,9 +1181,19 @@ export const cancelAppointment = async (
     logger.debug("Turno found, updating state...");
 
     // @db.Date stores the Argentina calendar date without a time component.
+    const canceladoPor =
+      actor.rol === "client"
+        ? "cliente"
+        : actor.rol === "barber"
+          ? "barbero"
+          : "admin";
     const existingTurno = await prisma.turno.update({
       where: { codTurno: sanitizedCodTurno },
-      data: { fechaCancelacion: fechaDate, estado: "Cancelado" },
+      data: {
+        fechaCancelacion: fechaDate,
+        canceladoPor,
+        estado: "Cancelado",
+      },
     });
 
     let categoriaDescendida: {
@@ -1353,41 +1365,15 @@ export const markAsNoShow = async (codTurno: string) => {
 
     logger.info("Turno marked as No-show successfully");
 
-    // Determine range of dates according to the current semester
-    const currentDate = new Date();
-    const currentYear = currentDate.getFullYear();
-    const currentMonth = currentDate.getMonth() + 1; // getMonth() devuelve 0-11
-
-    let startDate: Date;
-    let endDate: Date;
-
-    if (currentMonth >= 1 && currentMonth <= 6) {
-      // first semester (january to june)
-      startDate = new Date(currentYear, 0, 1); // 1 january
-      endDate = new Date(currentYear, 5, 30, 23, 59, 59); // 30 june
-    } else {
-      // second semester (july to december)
-      startDate = new Date(currentYear, 6, 1); // 1 july
-      endDate = new Date(currentYear, 11, 31, 23, 59, 59); // 31 december
-    }
-
-    // Count "No asistido" appointments for the client in the current semester
-    const noShowCount = await prisma.turno.count({
-      where: {
-        codCliente: updatedTurno.codCliente,
-        estado: "No asistido",
-        fechaTurno: {
-          gte: startDate,
-          lte: endDate,
-        },
-      },
-    });
+    const noShowCount = await contarInasistenciasSemestre(
+      updatedTurno.codCliente,
+    );
 
     logger.info("Client has no-show count in semester");
 
     // If the customer has 3 or more "No-show" appointments in the semester, assign the "Vetado" category.
 
-    if (noShowCount >= 3) {
+    if (noShowCount >= MAX_INASISTENCIAS_SEMESTRE) {
       const categoriaVetado = await prisma.categoria.findFirst({
         where: { nombreCategoria: "Vetado" },
       });

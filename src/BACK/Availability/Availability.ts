@@ -103,6 +103,7 @@ const cancelOverlappingTurnos = async (
     data: {
       estado: "Cancelado",
       fechaCancelacion: canceledAt,
+      canceladoPor: "ausencia",
     },
   });
 };

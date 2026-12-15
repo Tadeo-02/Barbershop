@@ -104,10 +104,6 @@ body {
   background-color: var(--color-success-bright); /* green - done and paid */
 }
 
-.statusSinCobrar {
-  background-color: var(--color-warning-alt-2); /* orange - done but not paid*/
-}
-
 .statusNoAsistido {
   background-color: var(--color-gray-400); /* gray - no-show */
 }

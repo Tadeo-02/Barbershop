@@ -1,4 +1,6 @@
+import React from "react";
 import { render, screen } from "@testing-library/react";
+import { fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -21,6 +23,9 @@ vi.mock("../../src/FRONT/views/components/user/AuthContext", () => ({
 }));
 vi.mock("../../src/FRONT/views/lib/apiFetch", () => ({
   apiFetch: apiFetchMock,
+}));
+vi.mock("../../src/FRONT/views/components/shared/appointments", () => ({
+  getTurnoDateTime: () => new Date(Date.now() + 60 * 60 * 1000),
 }));
 vi.mock("react-hot-toast", () => ({ default: toastMock }));
 vi.mock(
@@ -51,7 +56,7 @@ describe("Client Home semester sanctions", () => {
           semestreHasta: "2026-06-30",
           inasistencias: 0,
           maxInasistencias: 3,
-          cancelacionesMismoDia: 2,
+          cancelacionesMismoDia: 4,
           maxCancelaciones: 3,
         },
       });
@@ -78,8 +83,65 @@ describe("Client Home semester sanctions", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Cancelaciones el mismo día: 2 de 3 (llegar a 3 te baja de categoría)",
+        "Cancelaciones el mismo día: 4. Próximo descenso a las 6",
       ),
     ).toBeInTheDocument();
+  });
+
+  it("warns before canceling today's next appointment and shows the downgrade toast", async () => {
+    const hoy = new Date().toLocaleDateString("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+    });
+    apiFetchMock.mockImplementation(async (url: string) => {
+      if (url === "/turnos/user/CLIENT-1") {
+        return response([
+          {
+            codTurno: "TURN-1",
+            fechaTurno: hoy,
+            horaDesde: "10:00:00",
+            horaHasta: "10:30:00",
+            estado: "Programado",
+          },
+        ]);
+      }
+      if (url === "/pedidos/mis-pedidos") return response([]);
+      if (url === "/turnos/TURN-1/cancel") {
+        return {
+          ok: true,
+          json: async () => ({
+            success: true,
+            categoriaDescendida: { nueva: "Medium" },
+          }),
+        };
+      }
+      return response({ sanciones: null, loyaltyProgress: null });
+    });
+
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(await screen.findByRole("button", { name: "Cancelar Turno" }));
+    const renderConfirmation = toastMock.mock.calls[0][0] as (toast: {
+      id: string;
+    }) => React.ReactElement;
+    const confirmation = render(renderConfirmation({ id: "confirmation" }));
+    expect(
+      screen.getByText(
+        "Cancelar el turno el mismo día puede sancionarte con un descenso de categoría.",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar", exact: true }));
+
+    await waitFor(() => {
+      expect(toastMock).toHaveBeenCalledWith(
+        "Fue bajado de categoría. Ahora le corresponde la siguiente categoría: Medium.",
+        { duration: 6000 },
+      );
+    });
+    confirmation.unmount();
   });
 });

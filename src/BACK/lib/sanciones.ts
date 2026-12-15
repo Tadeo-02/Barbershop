@@ -41,6 +41,7 @@ export const contarCancelacionesMismoDiaSemestre = async (
     where: {
       codCliente: sanitizeInput(codCliente),
       estado: "Cancelado",
+      canceladoPor: "cliente",
       fechaTurno: { gte: desde, lte: hasta },
       fechaCancelacion: { not: null },
     },
