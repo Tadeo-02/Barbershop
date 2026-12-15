@@ -15,6 +15,7 @@ import {
 import { handleAbortOrConnectionError } from "../../../lib/toastUtils";
 import logger from "../../../lib/logger";
 import { formatDate, formatTime } from "../../../utils/dateUtils";
+import { formatMoney } from "../../../utils/moneyUtils";
 import type { Sucursal } from "../../../../types/branch";
 import {
   ahoraArgentina,
@@ -53,8 +54,6 @@ type RegistroPedido = {
 };
 
 const ESTADOS = ["Pendiente", "Pagado", "Cancelado", "Retirado"] as const;
-
-const formatMoney = (value: number) => `$${Number(value).toFixed(2)}`;
 
 const extractData = <T,>(data: unknown): T | null => {
   if (data && typeof data === "object" && "data" in data) {

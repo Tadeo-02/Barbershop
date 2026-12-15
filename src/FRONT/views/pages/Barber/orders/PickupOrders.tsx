@@ -16,6 +16,7 @@ import {
 import { handleAbortOrConnectionError } from "../../../lib/toastUtils";
 import { ensureAuthenticatedUser } from "../../../lib/authUtils";
 import { formatDate, formatTime } from "../../../utils/dateUtils";
+import { formatMoney } from "../../../utils/moneyUtils";
 import {
   formatearNroOrden,
   normalizarNroOrden,
@@ -58,8 +59,6 @@ type AccionPedido = "cobro-efectivo" | "retirar" | "cancelar";
 
 const BUSCAR_TOAST_ID = "buscar-pedido";
 const ACCION_TOAST_ID = "accion-pedido";
-
-const formatMoney = (value: number) => `$${Number(value).toFixed(2)}`;
 
 const extractData = <T,>(data: unknown): T | null => {
   if (data && typeof data === "object" && "data" in data) {

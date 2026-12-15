@@ -243,6 +243,11 @@ body {
   align-items: flex-end;
 }
 
+.turnoButtonFull {
+  width: 100%;
+  justify-content: center;
+}
+
 .turnoButton {
   width: 100%;
   padding: 10px;

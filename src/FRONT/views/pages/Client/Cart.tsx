@@ -7,6 +7,7 @@ import { getResponseMessage, readJsonSafely } from "../../lib/apiResponse";
 import { useCart } from "../../components/cart/CartContext";
 // Soporte administrativo - imagen de producto
 import ProductImage from "../../components/products/ProductImage";
+import { formatMoney } from "../../utils/moneyUtils";
 import { isAbortError, useAbortController } from "../../components/shared/useAbortController";
 import type { OrderResumen } from "../../../types/order";
 import type { Product } from "../../../types/product";
@@ -206,7 +207,7 @@ const Cart = () => {
                   <div className={styles.info}>
                     <div className={styles.name}>{l.nombreProducto}</div>
                     <div className={styles.desc}>{l.descProducto}</div>
-                    <div className={styles.meta}>${l.precioProducto} x {l.cantidadProd} = ${l.subtotal}</div>
+                    <div className={styles.meta}>{formatMoney(l.precioProducto)} x {l.cantidadProd} = {formatMoney(l.subtotal)}</div>
                   </div>
                   <div className={styles.actions}>
                     <div className={styles.qtyControl}>
@@ -260,11 +261,11 @@ const Cart = () => {
             )}
             {resumen?.precioTotalConDesc != null ? (
               <>
-                <div className={styles.totalLine}><span>Total sin descuento:</span><span>${resumen.precioTotalSinDesc}</span></div>
-                <div className={styles.totalLineStrong}><span>Total con descuento:</span><span>${resumen.precioTotalConDesc}</span></div>
+                <div className={styles.totalLine}><span>Total sin descuento:</span><span>{formatMoney(resumen.precioTotalSinDesc)}</span></div>
+                <div className={styles.totalLineStrong}><span>Total con descuento:</span><span>{formatMoney(resumen.precioTotalConDesc)}</span></div>
               </>
             ) : (
-              <div className={styles.totalLineStrong}><span>Total:</span><span>${resumen?.precioTotalSinDesc ?? 0}</span></div>
+              <div className={styles.totalLineStrong}><span>Total:</span><span>{formatMoney(resumen?.precioTotalSinDesc ?? 0)}</span></div>
             )}
             {refreshing && <div className={styles.refreshHint}>Actualizando...</div>}
           </div>

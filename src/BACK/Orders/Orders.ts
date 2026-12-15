@@ -682,11 +682,28 @@ export const misPedidos = async (codCliente: string) => {
         metodoPago: true,
         precioTotalSinDesc: true,
         precioTotalConDesc: true,
+        sucursales: {
+          select: {
+            codSucursal: true,
+            nombre: true,
+            calle: true,
+            altura: true,
+          },
+        },
       },
     });
 
-    // CUU2.4 CA 1.a - sin pedidos el listado queda vacío (200)
-    return pedidos;
+    // CUU2.4 CA 1.a - sin pedidos el listado queda vac�o (200)
+    return pedidos.map((pedido) => ({
+      nroOrden: pedido.nroOrden,
+      fechaPedido: pedido.fechaPedido,
+      horaPedido: pedido.horaPedido,
+      estadoPedido: pedido.estadoPedido,
+      metodoPago: pedido.metodoPago,
+      precioTotalSinDesc: pedido.precioTotalSinDesc,
+      precioTotalConDesc: pedido.precioTotalConDesc,
+      sucursal: pedido.sucursales,
+    }));
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : "Unknown error" },

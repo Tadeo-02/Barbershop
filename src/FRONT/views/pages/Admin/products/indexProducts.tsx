@@ -7,6 +7,7 @@ import { showConfirmActionToast } from "../../../components/Admin/confirmActionT
 import ProductImage from "../../../components/products/ProductImage";
 import { apiFetch } from "../../../lib/apiFetch";
 import { getResponseMessage, readJsonSafely } from "../../../lib/apiResponse";
+import { formatMoney } from "../../../utils/moneyUtils";
 import type { Product } from "../../../../types/product";
 import logger from "../../../lib/logger";
 
@@ -99,7 +100,7 @@ const IndexProducts = () => {
                 <div className={styles.productTitle}>{producto.nombreProducto}</div>
                 <div className={styles.productDescription}>{producto.descProducto}</div>
                 <div className={styles.productMeta}>
-                  Precio: ${producto.precioProducto} | Stock: {producto.stockProducto}
+                  Precio: {formatMoney(producto.precioProducto)} | Stock: {producto.stockProducto}
                 </div>
               </div>
               <div className={styles.actionButtons}>

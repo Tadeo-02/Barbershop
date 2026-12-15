@@ -5,7 +5,8 @@ import toast from "react-hot-toast";
 import { useNavigate } from "react-router-dom";
 import type { AppointmentFull } from "../../components/shared/appointments";
 import { sortTurnosByDateTime,} from "../../components/shared/appointments";
-import { formatDate, formatTime,} from "../../utils/dateUtils";
+import { formatDate, formatTime } from "../../utils/dateUtils";
+import { formatMoney } from "../../utils/moneyUtils";
 import { apiFetch } from "../../lib/apiFetch.ts";
 import { getResponseMessage, readJsonSafely, unwrapArray } from "../../lib/apiResponse";
 import { handleAbortOrConnectionError } from "../../lib/toastUtils";
@@ -244,7 +245,7 @@ const ClientAppointments: React.FC = () => {
                           Precio:
                         </span>
                         <span className={barberStyles.detailValue}>
-                          ${t.precioTurno}
+                          {formatMoney(t.precioTurno)}
                         </span>
                       </div>
                     )}

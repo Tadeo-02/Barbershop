@@ -31,3 +31,23 @@ export interface OrderResumen {
 export interface OrderConfirmResponse {
   nroOrden: string;
 }
+
+// CUU2.4 paso 1 - sucursal de retiro (opcional hasta checkout)
+export interface OrderSucursal {
+  codSucursal: string;
+  nombre: string;
+  calle: string;
+  altura: number;
+}
+
+// CUU2.4 paso 1 - item de listado de pedidos del cliente
+export interface OrderMisPedidosItem {
+  nroOrden: string;
+  fechaPedido: string;
+  horaPedido: string;
+  estadoPedido: string;
+  metodoPago: string | null;
+  precioTotalSinDesc: number;
+  precioTotalConDesc: number | null;
+  sucursal?: OrderSucursal | null;
+}

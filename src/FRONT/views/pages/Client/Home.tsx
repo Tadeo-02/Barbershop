@@ -1,5 +1,12 @@
 import { useEffect, useState } from "react";
-import { FaCut, FaRegCalendarAlt, FaRegClock, FaShoppingBag } from "react-icons/fa";
+import {
+  FaCreditCard,
+  FaCut,
+  FaMoneyBillWave,
+  FaRegCalendarAlt,
+  FaRegClock,
+  FaShoppingBag,
+} from "react-icons/fa";
 import toast from "react-hot-toast";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../components/user/AuthContext";
@@ -13,7 +20,9 @@ import { getTurnoDateTime } from "../../components/shared/appointments";
 import type { AppointmentSummary } from "../../../types/appointment";
 import type { LoyaltyProgress } from "../../../types/user";
 import { formatDate, formatTime, getDateBadge } from "../../utils/dateUtils";
-import { fechaLimiteRetiro } from "../../../../BACK/lib/pedidos";
+import { formatMoney } from "../../utils/moneyUtils";
+// CUU2.4 paso 1
+import { fechaLimiteRetiro, formatearNroOrden } from "../../../../BACK/lib/pedidos";
 
 type PedidoResumen = {
   nroOrden: string;
@@ -23,6 +32,12 @@ type PedidoResumen = {
   metodoPago: string | null;
   precioTotalSinDesc: number;
   precioTotalConDesc: number | null;
+  sucursal?: {
+    codSucursal: string;
+    nombre: string;
+    calle: string;
+    altura: number;
+  } | null;
 };
 
 const getPedidoDateTime = (pedido: PedidoResumen): number => {
@@ -289,23 +304,30 @@ useEffect(() => {
   const showNextTurnoLoading = loadingNextTurno || !hasCheckedNextTurno;
   const dateBadge = nextTurno ? getDateBadge(nextTurno.fechaTurno) : null;
   const showNextPedidoLoading = loadingNextPedido || !hasCheckedNextPedido;
-  const pedidoDateBadge = nextPedido ? getDateBadge(nextPedido.fechaPedido) : null;
   const pedidoTotal = nextPedido
     ? (nextPedido.precioTotalConDesc ?? nextPedido.precioTotalSinDesc)
     : 0;
   // RN29 - fecha límite de retiro (7 días hábiles) a partir de fechaPedido
-  const fechaLimiteTexto = (() => {
+  const fechaLimite = (() => {
     if (!nextPedido?.fechaPedido) return null;
     try {
       const fechaPedido = new Date(nextPedido.fechaPedido);
       if (Number.isNaN(fechaPedido.getTime())) return null;
       const limite = fechaLimiteRetiro(fechaPedido);
       if (Number.isNaN(limite.getTime())) return null;
-      return formatDate(limite.toISOString());
+      return limite;
     } catch {
       return null;
     }
   })();
+  const pedidoDateBadge = fechaLimite
+    ? getDateBadge(fechaLimite.toISOString())
+    : null;
+  const fechaLimiteTexto = fechaLimite
+    ? formatDate(fechaLimite.toISOString())
+    : null;
+  const PedidoPagoIcon =
+    nextPedido?.metodoPago === "Efectivo" ? FaMoneyBillWave : FaCreditCard;
   const currentDiscount = loyaltyProgress?.currentDiscount ?? null;
 
   const remainingTurns = loyaltyProgress?.turnsUntilNextDiscount ?? null;
@@ -428,11 +450,25 @@ useEffect(() => {
                 </span>
               </div>
               <div className={styles.turnoInfo}>
+                {/* CUU2.4 paso 1 - nro de pedido y sucursal */}
                 <div className={styles.turnoInfoRow}>
-                  {/* CUU2.4 paso 1 - detalle del pedido */}
+                  <span className={styles.turnoInfoLabel}>
+                    Pedido #{formatearNroOrden(nextPedido.nroOrden)}
+                  </span>
+                </div>
+                <div className={styles.turnoInfoRow}>
                   <span className={styles.turnoInfoText}>
-                    {nextPedido.metodoPago ?? "Sin elegir"} · $
-                    {pedidoTotal.toFixed(2)}
+                    {nextPedido.sucursal?.nombre || "Sucursal sin elegir"}
+                  </span>
+                </div>
+                <div className={styles.turnoInfoRow}>
+                  <PedidoPagoIcon
+                    className={styles.turnoInfoIcon}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.turnoInfoText}>
+                    {nextPedido.metodoPago ?? "Sin elegir"} ·{" "}
+                    {formatMoney(pedidoTotal)}
                   </span>
                 </div>
                 {fechaLimiteTexto && (
@@ -450,7 +486,7 @@ useEffect(() => {
                 <div className={styles.turnoActions}>
                   <Link
                     to={`/client/orders/${nextPedido.nroOrden}`}
-                    className={styles.primaryButton}
+                    className={`${styles.primaryButton} ${styles.turnoButtonFull}`}
                   >
                     Ver detalles
                   </Link>

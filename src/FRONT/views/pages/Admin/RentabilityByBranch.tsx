@@ -3,6 +3,7 @@ import styles from "./HomePageAdmin.module.css";
 import localStyles from "./RentabilityByBranch.module.css";
 import toast from "react-hot-toast";
 import { apiFetch } from "../../lib/apiFetch";
+import { formatMoney } from "../../utils/moneyUtils";
 import logger from "../../lib/logger";
 
 interface RevenueEntry {
@@ -101,7 +102,7 @@ const RentabilityByBranch = () => {
               <tr key={item.codSucursal}>
                 <td className={localStyles.tdCell}>{item.nombre}</td>
                 <td className={localStyles.tdRight}>
-                  ${item.totalRevenue.toFixed(2)}
+                  {formatMoney(item.totalRevenue)}
                 </td>
               </tr>
             ))}

@@ -8,6 +8,7 @@ import { createResolver } from "../../../lib/zodFormResolver";
 import { z } from "zod";
 import type { AppointmentFull } from "../../../components/shared/appointments";
 import { formatDate, formatTime } from "../../../utils/dateUtils";
+import { formatMoney } from "../../../utils/moneyUtils";
 import {
   isAbortError,
   useAbortController,
@@ -330,7 +331,7 @@ const CheckoutForm: React.FC<{
             <option value="">Seleccione un corte</option>
             {allCortes.map((cut) => (
               <option key={cut.codCorte} value={cut.codCorte}>
-                {cut.nombreCorte} - ${cut.valorBase}
+                {cut.nombreCorte} - {formatMoney(cut.valorBase)}
               </option>
             ))}
           </select>
@@ -348,7 +349,7 @@ const CheckoutForm: React.FC<{
             <div className={styles.priceLine}>
               <span className={styles.priceLabel}>Precio Base:</span>
               <span className={styles.priceValue}>
-                ${watchedPrecio.toFixed(2)}
+                {formatMoney(watchedPrecio)}
               </span>
             </div>
 
@@ -370,7 +371,7 @@ const CheckoutForm: React.FC<{
                   >
                     <span className={styles.priceLabel}>Descuento:</span>
                     <span className={styles.priceValue}>
-                      -${descuentoAplicado.toFixed(2)}
+                      -{formatMoney(descuentoAplicado)}
                     </span>
                   </div>
                   <div
@@ -390,7 +391,7 @@ const CheckoutForm: React.FC<{
                       className={styles.priceValue}
                       style={{ fontWeight: "bold", color: "var(--color-success-alt)" }}
                     >
-                      ${precioFinal.toFixed(2)}
+                      {formatMoney(precioFinal)}
                     </span>
                   </div>
                 </>

@@ -6,6 +6,7 @@ import { apiFetch } from "../../lib/apiFetch";
 import { useCart } from "../../components/cart/CartContext";
 // Soporte administrativo - imagen de producto
 import ProductImage from "../../components/products/ProductImage";
+import { formatMoney } from "../../utils/moneyUtils";
 import type { Product } from "../../../types/product";
 import styles from "./Products.module.css";
 
@@ -111,7 +112,7 @@ const Products = () => {
               <div className={styles.info}>
                 <div className={styles.name}>{p.nombreProducto}</div>
                 <div className={styles.desc}>{p.descProducto}</div>
-                <div className={styles.meta}>${p.precioProducto} · Stock: {p.stockProducto}</div>
+                <div className={styles.meta}>{formatMoney(p.precioProducto)} · Stock: {p.stockProducto}</div>
               </div>
               <div className={styles.actions}>
                 <input
@@ -143,7 +144,7 @@ const Products = () => {
         <div className={styles.cartBar}>
           <div className={styles.cartBarInfo}>
             <span className={styles.cartBarCount}>{totalItems} producto{totalItems === 1 ? "" : "s"}</span>
-            <span className={styles.cartBarTotal}>Total sin descuento: ${totalSinDesc.toFixed(2)}</span>
+            <span className={styles.cartBarTotal}>Total sin descuento: {formatMoney(totalSinDesc)}</span>
           </div>
           <Link to="/client/cart" className={styles.cartBarButton}>
             Ver carrito

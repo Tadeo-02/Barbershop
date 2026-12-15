@@ -333,6 +333,9 @@ const IndexCategories = () => {
                     <div className={styles.categoryDescription}>
                       {categoria.descCategoria}
                     </div>
+                    <div className={styles.categoryDescription}>
+                      Descuento cortes: {categoria.descuentoCorte}% · Descuento pedidos: {categoria.descuentoProducto}%
+                    </div>
                   </div>
                   <div className={styles.actionButtons}>
                     <Link

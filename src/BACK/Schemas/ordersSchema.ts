@@ -128,6 +128,13 @@ export const OrderDetailResponseSchema = z.object({
 });
 
 // CUU2.4 paso 1 - listado de pedidos realizados por el cliente
+export const OrderMisPedidosSucursalSchema = z.object({
+  codSucursal: z.string(),
+  nombre: z.string(),
+  calle: z.string(),
+  altura: z.number(),
+});
+
 export const OrderMisPedidosItemSchema = z.object({
   nroOrden: z.string(),
   fechaPedido: z.union([z.string(), z.date()]),
@@ -136,6 +143,7 @@ export const OrderMisPedidosItemSchema = z.object({
   metodoPago: z.string().nullable(),
   precioTotalSinDesc: z.number(),
   precioTotalConDesc: z.number().nullable(),
+  sucursal: OrderMisPedidosSucursalSchema.nullable(),
 });
 
 // CUU2.4 paso 3 - resultado de la cancelación

@@ -16,6 +16,7 @@ import {
   esNroOrdenValido,
   normalizarNroOrden,
 } from "../../../../BACK/lib/pedidos";
+import { formatMoney } from "../../utils/moneyUtils";
 import OrderPaidSuccess from "../../components/orders/OrderPaidSuccess";
 import type { Sucursal } from "../../../types/branch";
 import styles from "./Checkout.module.css";
@@ -79,8 +80,6 @@ const extractData = <T,>(data: unknown): T | null => {
   }
   return (data as T) ?? null;
 };
-
-const formatMoney = (value: number) => `$${Number(value).toFixed(2)}`;
 
 const OrderSummary = ({ pedido }: { pedido: PedidoDetalle }) => (
   <section className={styles.summary}>

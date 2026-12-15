@@ -14,6 +14,7 @@ import {
   formatearNroOrden,
   normalizarNroOrden,
 } from "../../../../BACK/lib/pedidos";
+import { formatMoney } from "../../utils/moneyUtils";
 import OrderPaidSuccess from "../../components/orders/OrderPaidSuccess";
 import styles from "./WalletPayment.module.css";
 
@@ -41,8 +42,6 @@ const extractData = <T,>(data: unknown): T | null => {
   }
   return (data as T) ?? null;
 };
-
-const formatMoney = (value: number) => `$${Number(value).toFixed(2)}`;
 
 const WalletPayment = () => {
   const { nroOrden } = useParams<{ nroOrden: string }>();

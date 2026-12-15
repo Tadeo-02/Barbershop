@@ -15,6 +15,7 @@ import {
 } from "../../lib/apiResponse";
 import { handleAbortOrConnectionError } from "../../lib/toastUtils";
 import { formatDate, formatTime } from "../../utils/dateUtils";
+import { formatMoney } from "../../utils/moneyUtils";
 import {
   esNroOrdenValido,
   fechaLimiteRetiro,
@@ -53,8 +54,6 @@ type PedidoDetalle = PedidoItem & {
 };
 
 const CANCEL_TOAST_ID = "cancelar-pedido";
-
-const formatMoney = (value: number) => `$${Number(value).toFixed(2)}`;
 
 const extractData = <T,>(data: unknown): T | null => {
   if (data && typeof data === "object" && "data" in data) {

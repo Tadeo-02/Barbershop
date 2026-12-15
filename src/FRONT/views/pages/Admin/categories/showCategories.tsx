@@ -66,15 +66,18 @@ const ShowCategories = () => {
           <div className={styles.discountItem}>
             <strong>Descuento en Cortes:</strong> {categoria.descuentoCorte}%
           </div>
-          <div className={styles.createButtonWrapper}>
-            <button
-              type="button"
-              className={`${styles.button} ${styles.buttonPrimary} ${styles.createButton}`}
-              onClick={handleBack}
-            >
-              Volver
-            </button>
+          <div className={styles.discountItem}>
+            <strong>Descuento en Pedidos:</strong> {categoria.descuentoProducto}%
           </div>
+        </div>
+        <div className={styles.createButtonWrapper}>
+          <button
+            type="button"
+            className={`${styles.button} ${styles.buttonPrimary} ${styles.createButton}`}
+            onClick={handleBack}
+          >
+            Volver
+          </button>
         </div>
       </div>
     </div>
