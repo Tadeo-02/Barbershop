@@ -23,7 +23,8 @@ const Home = () => {
   const [nextTurno, setNextTurno] = useState<AppointmentPartial | null>(null);
   const [loadingNextTurno, setLoadingNextTurno] = useState(false);
   const [hasCheckedNextTurno, setHasCheckedNextTurno] = useState(false);
-  const { renew: renewNextTurnoAbort, abort: abortNextTurnoAbort } = useAbortController();
+  const { renew: renewNextTurnoAbort, abort: abortNextTurnoAbort } =
+    useAbortController();
   const greetingName = user?.nombre?.trim();
   const greeting = greetingName ? `Hola, ${greetingName}!` : "Hola!";
 
@@ -81,9 +82,13 @@ const Home = () => {
     return abortNextTurnoAbort;
   }, [user?.codUsuario, renewNextTurnoAbort, abortNextTurnoAbort]);
 
-
   const handleVerTurnos = () => {
     navigate("/Barber/BranchAppointments");
+  };
+
+  // CUU2.3 - acceso al retiro de pedidos
+  const handleRetiroPedidos = () => {
+    navigate("/Barber/Orders");
   };
 
   const handleMisTurnos = () => {
@@ -92,11 +97,6 @@ const Home = () => {
 
   const handleMisAusencias = () => {
     navigate("/Barber/availability");
-  };
-
-  // CUU2.3 - acceso al retiro de pedidos
-  const handleRetiroPedidos = () => {
-    navigate("/Barber/Orders");
   };
 
   const barberBranch =
@@ -112,7 +112,7 @@ const Home = () => {
           <div className={styles.welcomeText}>
             <h2 className={styles.welcomeTitle}>{greeting}</h2>
             <p className={styles.welcomeSubtitle}>
-              Gestioná tus turnos, tu disponibilidad y la jornada de hoy.
+              Gestioná tus turnos, pedidos y disponibilidad.
             </p>
           </div>
         </div>
@@ -173,18 +173,18 @@ const Home = () => {
         <button className={styles.optionButton} onClick={handleVerTurnos}>
           Atender Turnos
         </button>
+        <button className={styles.optionButton} onClick={handleRetiroPedidos}>
+          Retiro de pedidos
+        </button>
         <button className={styles.optionButton} onClick={handleMisTurnos}>
           Mis Turnos
         </button>
         <button className={styles.optionButton} onClick={handleMisAusencias}>
           Registrar Ausencia
         </button>
-        <button className={styles.optionButton} onClick={handleRetiroPedidos}>
-          Retiro de pedidos
-        </button>
       </div>
     </div>
   );
-};
+};;
 
 export default Home;
