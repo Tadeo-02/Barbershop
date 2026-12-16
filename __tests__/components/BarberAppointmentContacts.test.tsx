@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -101,5 +101,28 @@ describe("Barber appointment contacts", () => {
       "mailto:juan@example.com",
     );
     expect(screen.queryByRole("link", { name: "ana@example.com" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Modificar Turno" }));
+    const updateDialog = screen.getByRole("dialog", {
+      name: "Modificar Turno",
+    });
+    const appointmentCard = within(updateDialog).getByRole("region", {
+      name: "Datos del turno",
+    });
+    const contactCard = within(updateDialog).getByRole("region", {
+      name: "Contacto del cliente",
+    });
+    expect(within(appointmentCard).getByText(/Fecha:/)).toBeInTheDocument();
+    expect(
+      within(contactCard).getByText(
+        "Contactar al cliente antes de modificar",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      within(contactCard).getByRole("link", { name: "+541112345678" }),
+    ).toHaveAttribute("href", "tel:+541112345678");
+    expect(
+      within(contactCard).getByRole("link", { name: "juan@example.com" }),
+    ).toHaveAttribute("href", "mailto:juan@example.com");
   });
 });

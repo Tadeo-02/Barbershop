@@ -475,9 +475,14 @@ const BarberAppointments: React.FC = () => {
       {/* Modal of appointment update */}
       {isUpdateModalOpen && turnoToUpdate && user && (
         <div className={barberStyles.modalOverlay}>
-          <div className={barberStyles.modalContent}>
+          <div
+            className={barberStyles.modalContent}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="update-appointment-title"
+          >
             <div className={barberStyles.modalHeader}>
-              <h3>Modificar Turno</h3>
+              <h3 id="update-appointment-title">Modificar Turno</h3>
               <button
                 className={barberStyles.closeButton}
                 onClick={() => setIsUpdateModalOpen(false)}
@@ -486,14 +491,93 @@ const BarberAppointments: React.FC = () => {
               </button>
             </div>
             <div className={barberStyles.modalBody}>
-              <p className={barberStyles.currentAppointmentInfo}>
-                <strong>Turno actual:</strong>
-                <br />
-                Fecha: {formatDate(turnoToUpdate.fechaTurno)}
-                <br />
-                Hora: {formatTime(turnoToUpdate.horaDesde)} -{" "}
-                {formatTime(turnoToUpdate.horaHasta)}
-              </p>
+              <div className={barberStyles.updateInfoCards}>
+                <section
+                  className={barberStyles.updateInfoCard}
+                  aria-labelledby="current-appointment-info-title"
+                >
+                  <h4
+                    className={barberStyles.updateInfoCardTitle}
+                    id="current-appointment-info-title"
+                  >
+                    Datos del turno
+                  </h4>
+                  <p className={barberStyles.updateInfoLine}>
+                    <strong>Fecha:</strong>{" "}
+                    {formatDate(turnoToUpdate.fechaTurno)}
+                  </p>
+                  <p className={barberStyles.updateInfoLine}>
+                    <strong>Horario:</strong> {formatTime(turnoToUpdate.horaDesde)}{" "}
+                    - {formatTime(turnoToUpdate.horaHasta)}
+                  </p>
+                </section>
+
+                <section
+                  className={barberStyles.updateInfoCard}
+                  aria-labelledby="client-contact-title"
+                >
+                  <h4
+                    className={barberStyles.updateInfoCardTitle}
+                    id="client-contact-title"
+                  >
+                    Datos del cliente
+                  </h4>
+                  <p className={barberStyles.contactReminder}>
+                    Contactar al cliente antes de modificar
+                  </p>
+                  {turnoToUpdate.usuarios_turnos_codClienteTousuarios ? (
+                    <>
+                      <p className={barberStyles.updateInfoLine}>
+                        <strong>Cliente:</strong>{" "}
+                        {
+                          turnoToUpdate.usuarios_turnos_codClienteTousuarios
+                            .nombre
+                        }{" "}
+                        {
+                          turnoToUpdate.usuarios_turnos_codClienteTousuarios
+                            .apellido
+                        }
+                      </p>
+                      <p className={barberStyles.updateInfoLine}>
+                        <strong>Teléfono:</strong>{" "}
+                        {turnoToUpdate.usuarios_turnos_codClienteTousuarios
+                          .telefono ? (
+                          <a
+                            href={`tel:${turnoToUpdate.usuarios_turnos_codClienteTousuarios.telefono}`}
+                          >
+                            {
+                              turnoToUpdate.usuarios_turnos_codClienteTousuarios
+                                .telefono
+                            }
+                          </a>
+                        ) : (
+                          "No disponible"
+                        )}
+                      </p>
+                      <p className={barberStyles.updateInfoLine}>
+                        <strong>Email:</strong>{" "}
+                        {turnoToUpdate.usuarios_turnos_codClienteTousuarios
+                          .email ? (
+                          <a
+                            href={`mailto:${turnoToUpdate.usuarios_turnos_codClienteTousuarios.email}`}
+                          >
+                            {
+                              turnoToUpdate.usuarios_turnos_codClienteTousuarios
+                                .email
+                            }
+                          </a>
+                        ) : (
+                          "No disponible"
+                        )}
+                      </p>
+                    </>
+                  ) : (
+                    <p className={barberStyles.updateInfoLine}>
+                      No hay datos de contacto disponibles.
+                    </p>
+                  )}
+                </section>
+              </div>
               {/* Use a form + react-hook-form to get formState.isSubmitting and zod validation */}
               <form onSubmit={handleSubmit(onSubmit)}>
                 <fieldset disabled={formState.isSubmitting}>
