@@ -11,6 +11,7 @@ import {
 import {
   getDiscountCycle,
   turnsUntilNextDiscount as calcTurnsUntilNextDiscount,
+  discountProgress as calcDiscountProgress,
   isThisTurnEligible,
 } from "../lib/discount";
 import {
@@ -121,7 +122,6 @@ const buildLoyaltyProgress = async (
   const discountCycle = getDiscountCycle(nombreCategoria);
 
   let turnsUntilNextDiscount: number | null = null;
-  let discountProgress: number | null = null;
   let isThisTurnEligibleFlag: boolean | null = null;
 
   if (discountCycle && typeof countCurrent === "number") {
@@ -129,13 +129,6 @@ const buildLoyaltyProgress = async (
       countCurrent,
       discountCycle,
     );
-    discountProgress =
-      discountCycle > 0
-        ? Math.round(
-            ((discountCycle - (turnsUntilNextDiscount ?? 0)) / discountCycle) *
-              100,
-          ) / 100
-        : null;
     isThisTurnEligibleFlag = isThisTurnEligible(countCurrent, discountCycle);
   }
 
@@ -149,6 +142,10 @@ const buildLoyaltyProgress = async (
           discountTurnsRequired,
         )
       : null;
+  const discountProgress = calcDiscountProgress(
+    discountTurnsCompleted,
+    discountTurnsRequired,
+  );
 
   return {
     currentCategory: nombreCategoria,

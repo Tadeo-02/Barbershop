@@ -3,6 +3,7 @@ import {
   getDiscountCycle,
   isThisTurnEligible,
   turnsUntilNextDiscount,
+  discountProgress,
   applyDiscountIfEligible,
 } from "../../src/BACK/lib/discount";
 
@@ -33,6 +34,20 @@ describe("discount helper", () => {
       expect(turnsUntilNextDiscount(3, 4)).toBe(0);
       expect(turnsUntilNextDiscount(2, 4)).toBe(1);
       expect(turnsUntilNextDiscount(0, 4)).toBe(3);
+    });
+  });
+
+  describe("discountProgress", () => {
+    it("matches the completed and required turn counts", () => {
+      expect(discountProgress(0, 3)).toBe(0);
+      expect(discountProgress(1, 3)).toBe(0.33);
+      expect(discountProgress(3, 3)).toBe(1);
+    });
+
+    it("returns null when the required count is unavailable", () => {
+      expect(discountProgress(0, null)).toBeNull();
+      expect(discountProgress(0, 0)).toBeNull();
+      expect(discountProgress(null, 3)).toBeNull();
     });
   });
 

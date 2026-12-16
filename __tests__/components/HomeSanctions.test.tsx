@@ -107,6 +107,39 @@ describe("Client Home semester sanctions", () => {
     ).toBeInTheDocument();
   });
 
+  it("shows discount progress consistent with the completed cut count", async () => {
+    apiFetchMock.mockImplementation(async (url: string) => {
+      if (url.startsWith("/turnos/user/")) return response([]);
+      if (url === "/pedidos/mis-pedidos") return response([]);
+      return response({
+        loyaltyProgress: {
+          currentCategory: "Medium",
+          currentDiscount: 40,
+          turnsUntilNextDiscount: 3,
+          discountProgress: 0,
+          discountTurnsRequired: 3,
+          discountTurnsCompleted: 0,
+        },
+        sanciones: null,
+      });
+    });
+
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("0 de 3")).toBeInTheDocument();
+    expect(screen.getByText("Para tu próximo 40% de descuento")).toBeInTheDocument();
+    expect(screen.getByText("0% completado")).toBeInTheDocument();
+    expect(
+      screen.getByRole("progressbar", {
+        name: "Progreso hacia el próximo descuento",
+      }),
+    ).toHaveAttribute("aria-valuenow", "0");
+  });
+
   it("warns before canceling today's next appointment and shows the downgrade toast", async () => {
     const hoy = new Date().toLocaleDateString("en-CA", {
       timeZone: "America/Argentina/Buenos_Aires",

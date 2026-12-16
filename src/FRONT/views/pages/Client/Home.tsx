@@ -603,7 +603,14 @@ useEffect(() => {
                 )}
               </div>
 
-              <div className={styles.progressBar}>
+              <div
+                className={styles.progressBar}
+                role="progressbar"
+                aria-label="Progreso hacia el próximo descuento"
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-valuenow={discountProgressPercent ?? 0}
+              >
                 <div
                   className={styles.progressFill}
                   style={{ width: `${discountProgressPercent ?? 0}%` }}

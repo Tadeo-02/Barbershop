@@ -15,6 +15,17 @@ export const turnsUntilNextDiscount = (countSinceStart: number, cycle: number | 
   return (cycle - ((countSinceStart + 1) % cycle)) % cycle;
 };
 
+export const discountProgress = (
+  turnsCompleted: number | null,
+  turnsRequired: number | null,
+): number | null => {
+  if (turnsCompleted === null || !turnsRequired || turnsRequired <= 0) {
+    return null;
+  }
+  const completed = Math.min(Math.max(turnsCompleted, 0), turnsRequired);
+  return Math.round((completed / turnsRequired) * 100) / 100;
+};
+
 export const applyDiscountIfEligible = (
   precioBase: number,
   descuentoCorte: number,
@@ -32,5 +43,6 @@ export default {
   getDiscountCycle,
   isThisTurnEligible,
   turnsUntilNextDiscount,
+  discountProgress,
   applyDiscountIfEligible,
 };
