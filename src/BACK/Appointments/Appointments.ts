@@ -34,6 +34,7 @@ type BillingErrorInfo = {
 };
 
 const DEFAULT_BILLING_ERROR = "Error desconocido de ARCA";
+const APPOINTMENT_DURATION_MINUTES = 30;
 
 const extractBillingErrorInfo = (error: unknown): BillingErrorInfo => {
   let message = DEFAULT_BILLING_ERROR;
@@ -113,7 +114,9 @@ const generateAvailableTimeSlots = (
         const from = new Date(b.fechaHoraDesde).getTime();
         const to = new Date(b.fechaHoraHasta).getTime();
         const cand = candidateDate.getTime();
-        return cand >= from && cand < to;
+        const candidateEnd =
+          cand + APPOINTMENT_DURATION_MINUTES * 60 * 1000;
+        return cand < to && candidateEnd > from;
       });
     };
 
@@ -177,7 +180,7 @@ export const store = async (
     // Auto-calculate horaHasta (+30 min) when not provided
     if (!sanitizedData.horaHasta) {
       const [h, m] = sanitizedData.horaDesde.split(":").map(Number);
-      const totalMin = h * 60 + m + 30;
+      const totalMin = h * 60 + m + APPOINTMENT_DURATION_MINUTES;
       const newH = Math.floor(totalMin / 60);
       const newM = totalMin % 60;
       sanitizedData.horaHasta = `${newH.toString().padStart(2, "0")}:${newM.toString().padStart(2, "0")}`;
@@ -199,6 +202,16 @@ export const store = async (
     const horaHastaDate = new Date(
       `1970-01-01T${sanitizedData.horaHasta}:00.000Z`,
     );
+
+    const appointmentStart = new Date(
+      `${sanitizedData.fechaTurno}T${sanitizedData.horaDesde}:00.000Z`,
+    );
+    const appointmentEnd = new Date(
+      `${sanitizedData.fechaTurno}T${sanitizedData.horaHasta}:00.000Z`,
+    );
+    if (appointmentEnd < appointmentStart) {
+      appointmentEnd.setUTCDate(appointmentEnd.getUTCDate() + 1);
+    }
 
     const startOfDay = new Date(fechaDate);
     startOfDay.setUTCHours(0, 0, 0, 0);
@@ -231,6 +244,20 @@ export const store = async (
     if (hasSameTime) {
       throw new DatabaseError(
         "Ya tienes un turno reservado en ese horario para ese día",
+      );
+    }
+
+    const overlappingAbsence = await prisma.bloqueos_barbero.findFirst({
+      where: {
+        codBarbero: validatedData.codBarbero,
+        fechaHoraDesde: { lt: appointmentEnd },
+        fechaHoraHasta: { gt: appointmentStart },
+      },
+    });
+
+    if (overlappingAbsence) {
+      throw new DatabaseError(
+        "El barbero no está disponible en ese horario por una ausencia",
       );
     }
 
