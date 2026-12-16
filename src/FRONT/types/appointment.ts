@@ -12,6 +12,7 @@ export interface AppointmentFull {
   precioTurno?: number;
   metodoPago?: string;
   estado: string;
+  canceladoPor?: string | null;
   usuarios_turnos_codBarberoTousuarios?: {
     codUsuario: string;
     nombre: string;

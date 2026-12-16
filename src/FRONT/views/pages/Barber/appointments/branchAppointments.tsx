@@ -475,7 +475,11 @@ const BranchAppointments: React.FC = () => {
   // Client-side search state (search by barber or client name)
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [debouncedSearch, setDebouncedSearch] = useState<string>(searchQuery);
-  const [selectedDate, setSelectedDate] = useState<string>("");
+  const [selectedDate, setSelectedDate] = useState<string>(() =>
+    new Date().toLocaleDateString("en-CA", {
+      timeZone: "America/Argentina/Buenos_Aires",
+    }),
+  );
 
   // Debounce search input to avoid recalculating on every keystroke
   useEffect(() => {

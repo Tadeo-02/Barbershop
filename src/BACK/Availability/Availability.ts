@@ -20,7 +20,7 @@ const ensureNotPast = (fechaHasta: Date) => {
 
 const ensureNotFinished = (fechaHasta: Date, actionLabel: string) => {
   if (fechaHasta.getTime() < Date.now()) {
-    throw new DatabaseError(`No se puede ${actionLabel} un bloqueo finalizado`);
+    throw new DatabaseError(`No se puede ${actionLabel} una ausencia finalizada`);
   }
 };
 
@@ -44,7 +44,7 @@ const ensureNoOverlappingBloqueo = async (
   const existing = await tx.bloqueos_barbero.findFirst({ where });
   if (existing) {
     throw new DatabaseError(
-      "Ya existe un bloqueo en ese horario para ese barbero",
+      "Ya existe una ausencia en ese horario para ese barbero",
     );
   }
 };
@@ -59,6 +59,7 @@ const toTimeString = (time: Date) => {
 const cancelOverlappingTurnos = async (
   tx: Prisma.TransactionClient,
   codBarbero: string,
+  codBloqueo: string,
   fechaDesde: Date,
   fechaHasta: Date,
 ) => {
@@ -81,6 +82,14 @@ const cancelOverlappingTurnos = async (
       fechaTurno: true,
       horaDesde: true,
       horaHasta: true,
+      usuarios_turnos_codClienteTousuarios: {
+        select: {
+          nombre: true,
+          apellido: true,
+          telefono: true,
+          email: true,
+        },
+      },
     },
   });
 
@@ -91,7 +100,7 @@ const cancelOverlappingTurnos = async (
     return start < fechaHasta && end > fechaDesde;
   });
 
-  if (overlappingTurnos.length === 0) return;
+  if (overlappingTurnos.length === 0) return [];
 
   const canceledAt = new Date();
   await tx.turno.updateMany({
@@ -103,9 +112,11 @@ const cancelOverlappingTurnos = async (
     data: {
       estado: "Cancelado",
       fechaCancelacion: canceledAt,
-      canceladoPor: "ausencia",
+      canceladoPor: `ausencia:${codBloqueo}`,
     },
   });
+
+  return overlappingTurnos;
 };
 
 //  backend functions for Categories
@@ -160,14 +171,15 @@ export const store = async (
         },
       });
 
-      await cancelOverlappingTurnos(
+      const turnosCancelados = await cancelOverlappingTurnos(
         tx,
         validatedData.codBarbero,
+        createdBloqueo.codBloqueo,
         fechaDesde,
         fechaHasta,
       );
 
-      return createdBloqueo;
+      return { ...createdBloqueo, turnosCancelados };
     });
 
     logger.info("Barber unavailability created successfully");
@@ -193,7 +205,7 @@ export const store = async (
       const prismaError = error as { code: string; message: string };
 
       if (prismaError.code === "P2002") {
-        throw new DatabaseError("Ya existe un bloqueo en ese horario");
+        throw new DatabaseError("Ya existe una ausencia en ese horario");
       }
     }
 
@@ -216,7 +228,7 @@ export const findAll = async () => {
       { error: error instanceof Error ? error.message : "Unknown error" },
       "Error fetching unavailabilities",
     );
-    throw new DatabaseError("Error al obtener lista de bloqueos");
+    throw new DatabaseError("Error al obtener lista de ausencias");
   }
 };
 
@@ -239,7 +251,7 @@ export const findById = async (codBloqueo: string) => {
       { error: error instanceof Error ? error.message : "Unknown error" },
       "Error finding unavailability",
     );
-    throw new DatabaseError("Error al buscar bloqueo");
+    throw new DatabaseError("Error al buscar ausencia");
   }
 };
 
@@ -287,7 +299,7 @@ export const update = async (
         where: { codBloqueo: sanitizedData.codBloqueo },
       });
 
-      assertEntityExists(existingBloqueo, "Bloqueo");
+      assertEntityExists(existingBloqueo, "Ausencia");
 
       ensureNotFinished(existingBloqueo.fechaHoraHasta, "modificar");
 
@@ -309,22 +321,23 @@ export const update = async (
         },
       });
 
-      await cancelOverlappingTurnos(
+      const turnosCancelados = await cancelOverlappingTurnos(
         tx,
         validatedData.codBarbero,
+        sanitizedData.codBloqueo,
         fechaDesde,
         fechaHasta,
       );
 
-      return updated;
+      return { ...updated, turnosCancelados };
     });
 
-    logger.info("Bloqueo updated successfully");
+    logger.info("Ausencia updated successfully");
     return updatedBloqueo;
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : "Unknown error" },
-      "Error updating bloqueo",
+      "Error updating ausencia",
     );
 
     // handle validation errors
@@ -337,11 +350,11 @@ export const update = async (
       const prismaError = error as { code: string };
 
       if (prismaError.code === "P2002") {
-        throw new DatabaseError("Ya existe un bloqueo con ese código");
+        throw new DatabaseError("Ya existe una ausencia con ese código");
       }
 
       if (prismaError.code === "P2025") {
-        throw new DatabaseError("Bloqueo no encontrado");
+        throw new DatabaseError("Ausencia no encontrada");
       }
     }
 
@@ -349,7 +362,7 @@ export const update = async (
       throw error;
     }
 
-    throw new DatabaseError("Error al actualizar bloqueo");
+    throw new DatabaseError("Error al actualizar ausencia");
   }
 };
 
@@ -363,7 +376,7 @@ export const destroy = async (codBloqueo: string) => {
       where: { codBloqueo: sanitizedCodBloqueo },
     });
 
-    assertEntityExists(existingBloqueo, "Bloqueo");
+    assertEntityExists(existingBloqueo, "Ausencia");
 
     ensureNotFinished(existingBloqueo.fechaHoraHasta, "eliminar");
 
@@ -372,12 +385,12 @@ export const destroy = async (codBloqueo: string) => {
       where: { codBloqueo: sanitizedCodBloqueo },
     });
 
-    logger.info("Bloqueo deleted successfully");
+    logger.info("Ausencia deleted successfully");
     return deletedBloqueo;
   } catch (error) {
     logger.error(
       { error: error instanceof Error ? error.message : "Unknown error" },
-      "Error deleting bloqueo",
+      "Error deleting ausencia",
     );
 
     // handle DB errors
@@ -385,12 +398,12 @@ export const destroy = async (codBloqueo: string) => {
       const prismaError = error as { code: string };
 
       if (prismaError.code === "P2025") {
-        throw new DatabaseError("Bloqueo no encontrado");
+        throw new DatabaseError("Ausencia no encontrada");
       }
 
       if (prismaError.code === "P2003") {
         throw new DatabaseError(
-          "No se puede eliminar: el bloqueo está siendo utilizado",
+          "No se puede eliminar: la ausencia está siendo utilizada",
         );
       }
     }
@@ -399,6 +412,6 @@ export const destroy = async (codBloqueo: string) => {
       throw error;
     }
 
-    throw new DatabaseError("Error al eliminar bloqueo");
+    throw new DatabaseError("Error al eliminar ausencia");
   }
 };

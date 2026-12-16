@@ -275,7 +275,7 @@ const BarberAppointments: React.FC = () => {
       setTurnos((prevTurnos) =>
         prevTurnos.map((t) =>
           t.codTurno === updatedTurno.codTurno
-            ? updatedTurno
+            ? { ...t, ...updatedTurno }
             : t,
         ),
       );

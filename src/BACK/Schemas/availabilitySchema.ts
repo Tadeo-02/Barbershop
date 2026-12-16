@@ -36,4 +36,23 @@ export const AvailabilityResponseSchema = AvailabilityResponseBaseSchema.pick({
   fechaHoraDesde: true,
   fechaHoraHasta: true,
   motivo: true,
+}).extend({
+  turnosCancelados: z
+    .array(
+      z.object({
+        codTurno: z.string(),
+        fechaTurno: z.union([z.string(), z.date()]),
+        horaDesde: z.union([z.string(), z.date()]),
+        horaHasta: z.union([z.string(), z.date()]),
+        usuarios_turnos_codClienteTousuarios: z
+          .object({
+            nombre: z.string().nullable().optional(),
+            apellido: z.string().nullable().optional(),
+            telefono: z.string().nullable().optional(),
+            email: z.string().nullable().optional(),
+          })
+          .nullable(),
+      }),
+    )
+    .optional(),
 });

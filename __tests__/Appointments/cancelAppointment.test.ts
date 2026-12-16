@@ -227,7 +227,7 @@ describe("cancelAppointment", () => {
     prismaMock.turno.findUnique.mockResolvedValue({
       codTurno: "TURN-1",
       codCliente: "CLIENT-1",
-      fechaTurno: new Date("2026-03-10T00:00:00.000Z"),
+      fechaTurno: new Date("2026-03-09T00:00:00.000Z"),
       horaHasta: new Date("1970-01-01T00:00:00.000Z"),
       estado: "Programado",
     });
@@ -262,7 +262,7 @@ describe("cancelAppointment", () => {
   });
 
   it("promotes an Inicial client after 365 days and the tenth paid cut", async () => {
-    vi.setSystemTime(new Date("2026-12-14T12:00:00.000Z"));
+    vi.setSystemTime(new Date("2026-12-14T14:00:00.000Z"));
     prismaMock.turno.findFirst.mockResolvedValue({
       codTurno: "TURN-1",
       codCliente: "CLIENT-1",
@@ -302,7 +302,7 @@ describe("cancelAppointment", () => {
   });
 
   it("does not promote with fewer than ten paid cuts", async () => {
-    vi.setSystemTime(new Date("2026-12-14T12:00:00.000Z"));
+    vi.setSystemTime(new Date("2026-12-14T14:00:00.000Z"));
     prismaMock.turno.findFirst.mockResolvedValue({
       codTurno: "TURN-1",
       codCliente: "CLIENT-1",
@@ -334,7 +334,7 @@ describe("cancelAppointment", () => {
   });
 
   it("does not promote before the full 365 days have elapsed", async () => {
-    vi.setSystemTime(new Date("2026-12-14T12:00:00.000Z"));
+    vi.setSystemTime(new Date("2026-12-14T14:00:00.000Z"));
     prismaMock.turno.findFirst.mockResolvedValue({
       codTurno: "TURN-1",
       codCliente: "CLIENT-1",

@@ -88,6 +88,10 @@ const generateAvailableTimeSlots = (
 ): Array<{ hora: string }> => {
   const horasDisponibles: Array<{ hora: string }> = [];
   const isSaturday = fecha ? new Date(fecha).getUTCDay() === 6 : false;
+  const { fecha: fechaActual, hora: horaActual } = ahoraArgentina();
+  const hoy = fechaActual.toISOString().slice(0, 10);
+  const horaMinima =
+    fecha === hoy ? horaActual.toISOString().slice(11, 16) : null;
 
   for (let hora = 8; hora <= 19.5; hora += 0.5) {
     if (isSaturday && hora >= 13) break;
@@ -95,6 +99,8 @@ const generateAvailableTimeSlots = (
     const horaString = `${Math.floor(hora)
       .toString()
       .padStart(2, "0")}:${((hora % 1) * 60).toString().padStart(2, "0")}`;
+
+    if (horaMinima && horaString <= horaMinima) continue;
 
     // Create candidate date/time in ISO UTC format to compare with blocks.
     const candidateIso = fecha ? `${fecha}T${horaString}:00.000Z` : null;
@@ -507,7 +513,7 @@ export const findByAvailableDate = async (
     });
 
     const barberos = await prisma.usuarios.findMany({
-      where: { codSucursal: sanitizedCodSucursal },
+      where: { codSucursal: sanitizedCodSucursal, activo: true },
     });
 
     // Also search for barber blocks at that branch for the date.
@@ -953,27 +959,13 @@ export const checkoutAppointment = async (
       );
     }
 
-    // Validate that the appointment is for today
-    const now = new Date();
-    const fechaTurno = new Date(turnoExistente.fechaTurno);
+    const { fecha: fechaActual, hora: horaActual } = ahoraArgentina();
+    const hoy = fechaActual.toISOString().slice(0, 10);
+    const fechaTurno = turnoExistente.fechaTurno.toISOString().slice(0, 10);
+    const horaDesde = turnoExistente.horaDesde.toISOString().slice(11, 16);
+    const horaArgentina = horaActual.toISOString().slice(11, 16);
 
-    const todayUTC = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
-    const appointmentDateUTC = fechaTurno.toISOString().substring(0, 10);
-
-    if (appointmentDateUTC > todayUTC) {
-      logger.info("Turno date does not match today");
-      throw new DatabaseError("Solo se pueden cobrar turnos del día de hoy");
-    }
-
-    // Combine date of the appointment with the start time to get the exact start moment
-    const horaDesde = turnoExistente.horaDesde;
-    const [hours, minutes] = horaDesde
-      .toISOString()
-      .substring(11, 16)
-      .split(":");
-    fechaTurno.setUTCHours(parseInt(hours), parseInt(minutes), 0, 0);
-
-    if (fechaTurno > now) {
+    if (fechaTurno > hoy || (fechaTurno === hoy && horaDesde > horaArgentina)) {
       logger.info("Turno has not started yet");
       throw new DatabaseError(
         "No se puede cobrar un turno que aún no ha comenzado",
@@ -1326,29 +1318,13 @@ export const markAsNoShow = async (codTurno: string) => {
       throw new DatabaseError("Turno no encontrado");
     }
 
-    // Validate that the appointment is for today
-    const now = new Date();
-    const fechaTurno = new Date(turnoExistente.fechaTurno);
+    const { fecha: fechaActual, hora: horaActual } = ahoraArgentina();
+    const hoy = fechaActual.toISOString().slice(0, 10);
+    const fechaTurno = turnoExistente.fechaTurno.toISOString().slice(0, 10);
+    const horaHasta = turnoExistente.horaHasta.toISOString().slice(11, 16);
+    const horaArgentina = horaActual.toISOString().slice(11, 16);
 
-    const todayUTC = `${now.getUTCFullYear()}-${String(now.getUTCMonth() + 1).padStart(2, "0")}-${String(now.getUTCDate()).padStart(2, "0")}`;
-    const appointmentDateUTC = fechaTurno.toISOString().substring(0, 10);
-
-    if (appointmentDateUTC !== todayUTC) {
-      logger.info("Turno date does not match today");
-      throw new DatabaseError(
-        "Solo se pueden marcar como no asistido los turnos del día de hoy",
-      );
-    }
-
-    // merge data of the appointment with the end time to get the exact moment of completion
-    const horaHasta = turnoExistente.horaHasta;
-    const [hours, minutes] = horaHasta
-      .toISOString()
-      .substring(11, 16)
-      .split(":");
-    fechaTurno.setUTCHours(parseInt(hours), parseInt(minutes), 0, 0);
-
-    if (fechaTurno > now) {
+    if (fechaTurno > hoy || (fechaTurno === hoy && horaHasta > horaArgentina)) {
       logger.info("Turno has not finished yet");
       throw new DatabaseError(
         "No se puede marcar como no asistido un turno que aún no ha finalizado",

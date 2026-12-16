@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useAuth } from "../../../components/user/AuthContext";
 import toast from "react-hot-toast";
+import { useNavigate } from "react-router-dom";
 import styles from "./barberAvailability.module.css";
 import AvailabilityForm from "../../../components/Barber/AvailabilityForm";
 import type { AvailabilityFormValues } from "../../../components/Barber/AvailabilityForm";
@@ -12,8 +13,8 @@ import logger from "../../../lib/logger";
 const BarberAvailability: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [resetKey, setResetKey] = useState(0);
   const { renew: renewSubmitAbort } = useAbortController();
+  const navigate = useNavigate();
 
   const handleCreateSubmit = async (values: AvailabilityFormValues) => {
     if (!isAuthenticated || !user || !user.codUsuario) {
@@ -43,13 +44,16 @@ const BarberAvailability: React.FC = () => {
       });
 
       const contentType = res.headers.get("content-type") || "";
-      const data = contentType.includes("application/json")
+      const data: {
+        message?: string;
+        error?: string;
+      } | null = contentType.includes("application/json")
         ? await res.json()
         : null;
 
       if (res.ok) {
         toast.success("Ausencia registrada", { id: toastId });
-        setResetKey((prev) => prev + 1);
+        navigate("/Barber/myAvailability");
       } else {
         const message =
           data?.message || data?.error || "Error al registrar ausencia";
@@ -77,13 +81,12 @@ const BarberAvailability: React.FC = () => {
       </div>
 
       <p className={styles.subtitle}>
-        Bloquea tu agenda para descansos o imprevistos.
+        Registra una ausencia en tu agenda para descansos o imprevistos.
       </p>
 
       <AvailabilityForm
         onSubmit={handleCreateSubmit}
         disabled={isSubmitting}
-        resetKey={resetKey}
         confirmTitle="Registrar ausencia"
         confirmConfirmLabel="Registrar"
       />
