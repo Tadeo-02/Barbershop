@@ -355,6 +355,148 @@ body {
   border: 1px solid var(--color-gray-100);
 }
 
+.sanctionsSummary {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.semesterPeriod {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-gray-100);
+  border-radius: var(--radius-md);
+}
+
+.semesterIcon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex: 0 0 42px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-light-8);
+  color: var(--color-primary);
+  font-size: 1.1rem;
+}
+
+.semesterLabel {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--color-gray-400);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.semesterDates {
+  margin: 0;
+  color: var(--color-gray-800);
+  font-weight: 700;
+}
+
+.sanctionMetrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.sanctionMetric {
+  min-width: 0;
+  padding: var(--space-4);
+  background-color: var(--color-white);
+  border: 1px solid var(--color-gray-100);
+  border-radius: var(--radius-md);
+  box-shadow: 0 4px 12px rgba(var(--color-slate-rgb), 0.04);
+}
+
+.absenceMetric {
+  border-top: 3px solid var(--color-danger);
+}
+
+.cancellationMetric {
+  border-top: 3px solid var(--color-primary);
+}
+
+.sanctionMetricHeading {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+}
+
+.sanctionMetricIcon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  border-radius: var(--radius-full);
+  font-size: 0.9rem;
+}
+
+.absenceIcon {
+  background-color: var(--color-surface-light-20);
+  color: var(--color-danger);
+}
+
+.cancellationIcon {
+  background-color: var(--color-surface-light-8);
+  color: var(--color-primary);
+}
+
+.sanctionMetricLabel {
+  color: var(--color-gray-700);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.sanctionMetricCount {
+  margin: var(--space-3) 0;
+  color: var(--color-gray-950);
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.sanctionMetricCount span {
+  color: var(--color-gray-400);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.sanctionProgressTrack {
+  height: 8px;
+  overflow: hidden;
+  background-color: var(--color-gray-100);
+  border-radius: var(--radius-full);
+}
+
+.sanctionProgressFill {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  transition: width 0.3s ease;
+}
+
+.absenceProgressFill {
+  background-color: var(--color-danger);
+}
+
+.cancellationProgressFill {
+  background-color: var(--color-primary);
+}
+
+.sanctionMetricHint {
+  margin: var(--space-3) 0 0;
+  color: var(--color-gray-450);
+  font-size: 0.82rem;
+  line-height: 1.45;
+}
+
 .loyaltyDiscount {
   margin: 0 0 var(--space-2) 0;
   font-weight: 600;
@@ -494,6 +636,12 @@ body {
   .turnoButton {
     width: auto;
     padding: var(--space-2) 18px;
+  }
+}
+
+@media (max-width: 600px) {
+  .sanctionMetrics {
+    grid-template-columns: 1fr;
   }
 }
 

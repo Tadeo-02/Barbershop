@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import {
   FaCreditCard,
   FaCut,
+  FaExclamationTriangle,
   FaMoneyBillWave,
   FaRegCalendarAlt,
   FaRegClock,
@@ -372,6 +373,26 @@ useEffect(() => {
   const PedidoPagoIcon =
     nextPedido?.metodoPago === "Efectivo" ? FaMoneyBillWave : FaCreditCard;
   const currentDiscount = loyaltyProgress?.currentDiscount ?? null;
+  const inasistenciasProgress =
+    sanciones && sanciones.maxInasistencias > 0
+      ? Math.min(
+          (sanciones.inasistencias / sanciones.maxInasistencias) * 100,
+          100,
+        )
+      : 0;
+  const cancelacionesProgress =
+    sanciones && sanciones.maxCancelaciones > 0
+      ? ((sanciones.cancelacionesMismoDia % sanciones.maxCancelaciones) /
+          sanciones.maxCancelaciones) *
+        100
+      : 0;
+  const proximoDescenso =
+    sanciones &&
+    (Math.floor(
+      sanciones.cancelacionesMismoDia / sanciones.maxCancelaciones,
+    ) +
+      1) *
+      sanciones.maxCancelaciones;
 
   const remainingTurns = loyaltyProgress?.turnsUntilNextDiscount ?? null;
   const discountTurnsRequired = loyaltyProgress?.discountTurnsRequired ?? null;
@@ -604,25 +625,104 @@ useEffect(() => {
         </div>
         <div className={styles.loyaltyCard}>
           {sanciones ? (
-            <div className={styles.discountContent}>
-              <p className={styles.loyaltyMessage}>
-                Semestre: {formatSemestreDate(sanciones.semestreDesde)} -{" "}
-                {formatSemestreDate(sanciones.semestreHasta)}
-              </p>
-              <p className={styles.loyaltyMessage}>
-                Inasistencias: {sanciones.inasistencias} de{" "}
-                {sanciones.maxInasistencias} (llegar a{" "}
-                {sanciones.maxInasistencias} te deja en categoría Vetado)
-              </p>
-              <p className={styles.loyaltyMessage}>
-                Cancelaciones el mismo día: {sanciones.cancelacionesMismoDia}.
-                {" "}Próximo descenso a las{" "}
-                {(Math.floor(
-                  sanciones.cancelacionesMismoDia / sanciones.maxCancelaciones,
-                ) +
-                  1) *
-                  sanciones.maxCancelaciones}
-              </p>
+            <div className={styles.sanctionsSummary}>
+              <div className={styles.semesterPeriod}>
+                <span className={styles.semesterIcon} aria-hidden="true">
+                  <FaRegCalendarAlt />
+                </span>
+                <div>
+                  <span className={styles.semesterLabel}>
+                    Período evaluado
+                  </span>
+                  <p className={styles.semesterDates}>
+                    {formatSemestreDate(sanciones.semestreDesde)} -{" "}
+                    {formatSemestreDate(sanciones.semestreHasta)}
+                  </p>
+                </div>
+              </div>
+
+              <div className={styles.sanctionMetrics}>
+                <article
+                  className={`${styles.sanctionMetric} ${styles.absenceMetric}`}
+                >
+                  <div className={styles.sanctionMetricHeading}>
+                    <span
+                      className={`${styles.sanctionMetricIcon} ${styles.absenceIcon}`}
+                      aria-hidden="true"
+                    >
+                      <FaExclamationTriangle />
+                    </span>
+                    <span className={styles.sanctionMetricLabel}>
+                      Inasistencias
+                    </span>
+                  </div>
+                  <p className={styles.sanctionMetricCount}>
+                    {sanciones.inasistencias}
+                    <span> / {sanciones.maxInasistencias}</span>
+                  </p>
+                  <div
+                    className={styles.sanctionProgressTrack}
+                    role="progressbar"
+                    aria-label="Progreso de inasistencias"
+                    aria-valuemin={0}
+                    aria-valuemax={sanciones.maxInasistencias}
+                    aria-valuenow={Math.min(
+                      sanciones.inasistencias,
+                      sanciones.maxInasistencias,
+                    )}
+                  >
+                    <span
+                      className={`${styles.sanctionProgressFill} ${styles.absenceProgressFill}`}
+                      style={{ width: `${inasistenciasProgress}%` }}
+                    />
+                  </div>
+                  <p className={styles.sanctionMetricHint}>
+                    Al llegar a {sanciones.maxInasistencias}, pasarás a
+                    categoría Vetado.
+                  </p>
+                </article>
+
+                <article
+                  className={`${styles.sanctionMetric} ${styles.cancellationMetric}`}
+                >
+                  <div className={styles.sanctionMetricHeading}>
+                    <span
+                      className={`${styles.sanctionMetricIcon} ${styles.cancellationIcon}`}
+                      aria-hidden="true"
+                    >
+                      <FaRegCalendarAlt />
+                    </span>
+                    <span className={styles.sanctionMetricLabel}>
+                      Cancelaciones el mismo día
+                    </span>
+                  </div>
+                  <p className={styles.sanctionMetricCount}>
+                    {sanciones.cancelacionesMismoDia}
+                    <span> registradas</span>
+                  </p>
+                  <div
+                    className={styles.sanctionProgressTrack}
+                    role="progressbar"
+                    aria-label="Progreso de cancelaciones el mismo día"
+                    aria-valuemin={0}
+                    aria-valuemax={sanciones.maxCancelaciones}
+                    aria-valuenow={
+                      sanciones.maxCancelaciones > 0
+                        ? sanciones.cancelacionesMismoDia %
+                          sanciones.maxCancelaciones
+                        : 0
+                    }
+                  >
+                    <span
+                      className={`${styles.sanctionProgressFill} ${styles.cancellationProgressFill}`}
+                      style={{ width: `${cancelacionesProgress}%` }}
+                    />
+                  </div>
+                  <p className={styles.sanctionMetricHint}>
+                    Próximo descenso al llegar a {proximoDescenso}.
+                  </p>
+                </article>
+              </div>
             </div>
           ) : (
             <p className={styles.cardEmpty}>

@@ -73,17 +73,36 @@ describe("Client Home semester sanctions", () => {
     expect(
       await screen.findByText("Tus inasistencias y cancelaciones del semestre"),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Semestre: 01/01/2026 - 30/06/2026"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("01/01/2026 - 30/06/2026")).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Inasistencias: 0 de 3 (llegar a 3 te deja en categoría Vetado)",
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent?.replace(/\s+/g, " ").trim() === "0 / 3",
       ),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Cancelaciones el mismo día: 4. Próximo descenso a las 6",
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent?.replace(/\s+/g, " ").trim() ===
+            "Al llegar a 3, pasarás a categoría Vetado.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent?.replace(/\s+/g, " ").trim() ===
+            "4 registradas",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        (_, element) =>
+          element?.tagName === "P" &&
+          element.textContent?.replace(/\s+/g, " ").trim() ===
+            "Próximo descenso al llegar a 6.",
       ),
     ).toBeInTheDocument();
   });
