@@ -110,7 +110,7 @@ describe("Barber appointment contacts", () => {
       name: "Datos del turno",
     });
     const contactCard = within(updateDialog).getByRole("region", {
-      name: "Contacto del cliente",
+      name: "Datos del cliente",
     });
     expect(within(appointmentCard).getByText(/Fecha:/)).toBeInTheDocument();
     expect(
