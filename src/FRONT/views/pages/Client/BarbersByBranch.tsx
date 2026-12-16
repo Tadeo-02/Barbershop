@@ -9,6 +9,7 @@ import { ensureAuthenticatedUser } from "../../lib/authUtils";
 import { parseBackendResponse } from "../../lib/backendResponse";
 import type { Barbero } from "../../../types/barber";
 import type { Sucursal } from "../../../types/branch";
+import AppointmentBookingConfirmation from "../../components/shared/AppointmentBookingConfirmation";
 import { formatDateSafe } from "../../utils/dateUtils";
 import logger from "../../lib/logger";
 
@@ -186,9 +187,30 @@ const BarbersByBranch = () => {
       }
 
       if (response.ok) {
-        toast.success("Turno reservado exitosamente", {
+        const selectedBarberInfo = barberos.find(
+          (barbero) => barbero.codUsuario === selectedBarber,
+        );
+        const branchAddress = sucursal
+          ? `${sucursal.calle}${sucursal.altura ? `, ${sucursal.altura}` : ""}`
+          : "Dirección no disponible";
+
+        toast.success(
+          <AppointmentBookingConfirmation
+            date={formatDateSafe(fechaTurno)}
+            time={horaDesde.slice(0, 5)}
+            barberName={
+              selectedBarberInfo
+                ? `${selectedBarberInfo.nombre} ${selectedBarberInfo.apellido}`
+                : "No disponible"
+            }
+            branchName={sucursal?.nombre ?? "No disponible"}
+            branchAddress={branchAddress}
+          />,
+          {
           id: toastId,
-        });
+            duration: 8000,
+          },
+        );
         setSelectedBarber(null);
 
         navigate("/client/home");

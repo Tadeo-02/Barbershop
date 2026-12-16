@@ -4,6 +4,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
 import { useAuth } from "../../components/user/AuthContext.tsx";
 import TimeSlotPicker from "../../components/shared/TimeSlotPicker.tsx";
+import AppointmentBookingConfirmation from "../../components/shared/AppointmentBookingConfirmation";
 import { apiFetch } from "../../lib/apiFetch.ts";
 import { handleAbortOrConnectionError } from "../../lib/toastUtils";
 import { ensureAuthenticatedUser } from "../../lib/authUtils";
@@ -11,6 +12,7 @@ import { parseBackendResponse } from "../../lib/backendResponse";
 import logger from "../../lib/logger";
 import type { Sucursal } from "../../../types/branch";
 import type { Barbero } from "../../../types/barber";
+import { formatDateSafe } from "../../utils/dateUtils";
 
 const getTomorrowDate = () => {
   const today = new Date();
@@ -211,9 +213,24 @@ const ScheduleByBranch = () => {
       }
 
       if (response.ok) {
-        toast.success("Turno reservado exitosamente", {
-          id: toastId,
-        });
+        const branchAddress = sucursal
+          ? `${sucursal.calle}${sucursal.altura ? `, ${sucursal.altura}` : ""}`
+          : "Dirección no disponible";
+
+        toast.success(
+          <AppointmentBookingConfirmation
+            date={formatDateSafe(selectedFechaTurno)}
+            time={selectedHorario.slice(0, 5)}
+            barberName={
+              barberoInfo
+                ? `${barberoInfo.nombre} ${barberoInfo.apellido}`
+                : "No disponible"
+            }
+            branchName={sucursal?.nombre ?? "No disponible"}
+            branchAddress={branchAddress}
+          />,
+          { id: toastId, duration: 8000 },
+        );
 
         navigate("/client/home");
       } else {

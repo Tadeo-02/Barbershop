@@ -1,0 +1,14 @@
+.confirmation {
+  display: grid;
+  gap: 4px;
+  max-width: 380px;
+  text-align: left;
+  white-space: normal;
+  font-size: 0.85rem;
+  line-height: 1.35;
+}
+
+.title {
+  margin-bottom: 2px;
+  font-size: 0.95rem;
+}

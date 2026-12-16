@@ -4,6 +4,7 @@ import {
   FaCut,
   FaExclamationTriangle,
   FaMoneyBillWave,
+  FaMapMarkerAlt,
   FaRegCalendarAlt,
   FaRegClock,
   FaShoppingBag,
@@ -345,6 +346,9 @@ useEffect(() => {
 
   const barber = nextTurno?.usuarios_turnos_codBarberoTousuarios;
   const branch = barber?.sucursales;
+  const branchAddress = branch?.calle
+    ? `${branch.calle}${branch.altura ? `, ${branch.altura}` : ""}`
+    : null;
   const showNextTurnoLoading = loadingNextTurno || !hasCheckedNextTurno;
   const dateBadge = nextTurno ? getDateBadge(nextTurno.fechaTurno) : null;
   const showNextPedidoLoading = loadingNextPedido || !hasCheckedNextPedido;
@@ -457,6 +461,24 @@ useEffect(() => {
                 <div className={styles.turnoInfoRow}>
                   <span className={styles.turnoInfoText}>
                     {branch?.nombre || "Sucursal por confirmar"}
+                  </span>
+                </div>
+                <div className={styles.turnoInfoRow}>
+                  <FaRegCalendarAlt
+                    className={styles.turnoInfoIcon}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.turnoInfoText}>
+                    {dateBadge?.fullDate || "Fecha por confirmar"}
+                  </span>
+                </div>
+                <div className={styles.turnoInfoRow}>
+                  <FaMapMarkerAlt
+                    className={styles.turnoInfoIcon}
+                    aria-hidden="true"
+                  />
+                  <span className={styles.turnoInfoText}>
+                    {branchAddress || "Dirección no disponible"}
                   </span>
                 </div>
                 <div className={styles.turnoInfoRow}>

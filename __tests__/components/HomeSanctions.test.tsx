@@ -140,6 +140,46 @@ describe("Client Home semester sanctions", () => {
     ).toHaveAttribute("aria-valuenow", "0");
   });
 
+  it("shows the next appointment date, time, barber, and branch address", async () => {
+    apiFetchMock.mockImplementation(async (url: string) => {
+      if (url.startsWith("/turnos/user/")) {
+        return response([
+          {
+            codTurno: "TURN-1",
+            fechaTurno: "2026-12-20T00:00:00.000Z",
+            horaDesde: "1970-01-01T10:00:00.000Z",
+            horaHasta: "1970-01-01T10:30:00.000Z",
+            estado: "Programado",
+            usuarios_turnos_codBarberoTousuarios: {
+              codUsuario: "BARBER-1",
+              nombre: "Ana",
+              apellido: "Gómez",
+              sucursales: {
+                codSucursal: "BRANCH-1",
+                nombre: "Centro",
+                calle: "Belgrano",
+                altura: 123,
+              },
+            },
+          },
+        ]);
+      }
+      if (url === "/pedidos/mis-pedidos") return response([]);
+      return response({ loyaltyProgress: null, sanciones: null });
+    });
+
+    render(
+      <MemoryRouter>
+        <Home />
+      </MemoryRouter>,
+    );
+
+    expect(await screen.findByText("20/12/2026")).toBeInTheDocument();
+    expect(screen.getByText("10:00 - 10:30")).toBeInTheDocument();
+    expect(screen.getByText("Ana Gómez")).toBeInTheDocument();
+    expect(screen.getByText("Belgrano, 123")).toBeInTheDocument();
+  });
+
   it("warns before canceling today's next appointment and shows the downgrade toast", async () => {
     const hoy = new Date().toLocaleDateString("en-CA", {
       timeZone: "America/Argentina/Buenos_Aires",
