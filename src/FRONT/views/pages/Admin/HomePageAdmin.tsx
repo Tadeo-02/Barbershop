@@ -74,38 +74,6 @@ function HomePageAdmin() {
           <p>Administrar sucursales y ubicaciones</p>
         </Link>
 
-        {/*Boton para Listado de clientes */}
-        <Link
-          to="/Admin/ClientsPage"
-          className={`${styles.dashboardCard} ${styles.clientsCard}`}
-        >
-          <div className={styles.cardIcon}>
-            <img
-              src="/images/iconoCliente2.png"
-              className={styles.cardIcon}
-              alt="Icono Clientes"
-            />
-          </div>
-          <h3>Clientes</h3>
-          <p>Ver listado de clientes</p>
-        </Link>
-
-        {/* Botón para Listado de Rentabilidad */}
-        <Link
-          to="/Admin/RentabilityByBranch"
-          className={`${styles.dashboardCard} ${styles.rentabilityCard}`}
-        >
-          <div className={styles.cardIcon}>
-            <img
-              src="/images/iconoRentabilidad.png"
-              alt="Icono Rentabilidad"
-              className={styles.cardIcon}
-            />
-          </div>
-          <h3>Rentabilidad</h3>
-          <p>Listado de rentabilidad por sucursal</p>
-        </Link>
-
         {/* Botón para Productos */}
         <Link
           to="/Admin/ProductsPage"
@@ -122,6 +90,22 @@ function HomePageAdmin() {
           <p>Gestionar productos de la barbería</p>
         </Link>
 
+        {/*Boton para Listado de clientes */}
+        <Link
+          to="/Admin/ClientsPage"
+          className={`${styles.dashboardCard} ${styles.clientsCard}`}
+        >
+          <div className={styles.cardIcon}>
+            <img
+              src="/images/iconoCliente2.png"
+              className={styles.cardIcon}
+              alt="Icono Clientes"
+            />
+          </div>
+          <h3>Clientes</h3>
+          <p>Ver listado de clientes</p>
+        </Link>
+
         {/* Soporte administrativo - registro de pedidos */}
         <Link
           to="/Admin/OrdersPage"
@@ -136,6 +120,22 @@ function HomePageAdmin() {
           </div>
           <h3>Pedidos</h3>
           <p>Consultar el registro de pedidos</p>
+        </Link>
+
+        {/* Botón para Listado de Rentabilidad */}
+        <Link
+          to="/Admin/RentabilityByBranch"
+          className={`${styles.dashboardCard} ${styles.rentabilityCard}`}
+        >
+          <div className={styles.cardIcon}>
+            <img
+              src="/images/iconoRentabilidad.png"
+              alt="Icono Rentabilidad"
+              className={styles.cardIcon}
+            />
+          </div>
+          <h3>Rentabilidad</h3>
+          <p>Listado de rentabilidad por sucursal</p>
         </Link>
       </div>
     </div>

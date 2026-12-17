@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import toast from "react-hot-toast";
 import styles from "./login.module.css";
@@ -32,6 +32,9 @@ const ResetSecurity: React.FC = () => {
     if (tokenFromUrl) {
       setToken(tokenFromUrl);
       setStep("password");
+    } else {
+      setToken("");
+      setStep("email");
     }
   }, [tokenFromUrl]);
 
@@ -68,7 +71,7 @@ const ResetSecurity: React.FC = () => {
     e.preventDefault();
     const cleanToken = token.trim();
     if (!cleanToken) {
-      toast.error("Token inválido");
+      toast.error("El enlace de restablecimiento es inválido o expiró.");
       return;
     }
     const missing = getPasswordMissing(nuevaContraseña);
@@ -131,19 +134,6 @@ const ResetSecurity: React.FC = () => {
             {step === "password" && (
               <form className={styles.form} onSubmit={submitNewPassword}>
                 <h1>Nueva contraseña</h1>
-
-                {!tokenFromUrl && (
-                  <>
-                    <label>Token de restablecimiento:</label>
-                    <input
-                      type="text"
-                      required
-                      placeholder="Pegá el token de tu email"
-                      value={token}
-                      onChange={(e) => setToken(e.target.value)}
-                    />
-                  </>
-                )}
 
                 <label>Nueva contraseña:</label>
                 <div className={styles.inputWithIcon}>
@@ -236,7 +226,12 @@ const ResetSecurity: React.FC = () => {
                   <button type="submit" className="btn btn-primary">
                     Cambiar contraseña
                   </button>
-                  <button type="button" onClick={() => setStep("email")}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      tokenFromUrl ? navigate("/login") : setStep("email")
+                    }
+                  >
                     Volver
                   </button>
                 </p>

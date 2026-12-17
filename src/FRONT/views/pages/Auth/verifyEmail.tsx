@@ -16,7 +16,6 @@ const VerifyEmail: React.FC = () => {
 
   const [status, setStatus] = useState<VerifyStatus>("idle");
   const [message, setMessage] = useState("");
-  const [token, setToken] = useState(tokenFromUrl ?? "");
   const [email, setEmail] = useState("");
   const [resending, setResending] = useState(false);
   const sentRef = useRef(false);
@@ -25,7 +24,7 @@ const VerifyEmail: React.FC = () => {
     const cleanToken = rawToken.trim();
     if (!cleanToken) {
       setStatus("error");
-      setMessage("Token inválido o expirado.");
+      setMessage("El enlace de verificación es inválido o expiró.");
       return;
     }
 
@@ -45,7 +44,7 @@ const VerifyEmail: React.FC = () => {
         setTimeout(() => navigate("/login"), 2000);
       } else {
         setStatus("error");
-        setMessage(parsed.message || "Token inválido o expirado.");
+        setMessage(parsed.message || "El enlace de verificación es inválido o expiró.");
       }
     } catch (err) {
       if (handleAbortOrConnectionError(err, undefined, "Error de conexión")) {
@@ -64,12 +63,6 @@ const VerifyEmail: React.FC = () => {
       confirmToken(tokenFromUrl);
     }
   }, [tokenFromUrl, confirmToken]);
-
-  const handleRetry = (e: React.FormEvent) => {
-    e.preventDefault();
-    sentRef.current = true;
-    confirmToken(token);
-  };
 
   const resendVerification = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,8 +84,7 @@ const VerifyEmail: React.FC = () => {
           parsed.message ||
             "Si el email existe y necesita verificación, enviamos un enlace para activar la cuenta.",
         );
-        setStatus("idle");
-        setMessage("");
+        setEmail("");
       } else {
         toast.error(parsed.message || "Error al reenviar la verificación");
       }
@@ -106,21 +98,24 @@ const VerifyEmail: React.FC = () => {
     }
   };
 
+  const showResend = !tokenFromUrl || status === "error";
+
   return (
     <section id="about" className={styles.about}>
       <div className="container-fluid">
         <div className="row">
           <div className="col-12">
-            <form className={styles.form} onSubmit={handleRetry}>
+            <form className={styles.form} onSubmit={resendVerification}>
               <h1>VERIFICAR EMAIL</h1>
 
-              {status === "loading" && (
-                <p>Verificando tu cuenta...</p>
+              {tokenFromUrl && status === "loading" && (
+                <p>Verificando tu correo...</p>
               )}
 
-              {status === "success" && (
+              {tokenFromUrl && status === "success" && (
                 <>
                   <p style={{ color: "var(--color-success)" }}>{message}</p>
+                  <p>Redirigiendo al login...</p>
                   <p>
                     <button
                       type="button"
@@ -133,24 +128,13 @@ const VerifyEmail: React.FC = () => {
                 </>
               )}
 
-              {status === "error" && (
+              {tokenFromUrl && status === "error" && (
+                <p style={{ color: "var(--color-danger-bright)" }}>{message}</p>
+              )}
+
+              {showResend && (
                 <>
-                  <p style={{ color: "var(--color-danger-bright)" }}>{message}</p>
-                  <label>Token de verificación:</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Pegá el token de tu email"
-                    value={token}
-                    onChange={(e) => setToken(e.target.value)}
-                  />
-                  <p>
-                    <button type="submit" className="btn btn-primary">
-                      Reintentar
-                    </button>
-                  </p>
-                  <hr />
-                  <h2>¿Token expirado?</h2>
+                  <h2>¿No recibiste el mail o venció el enlace?</h2>
                   <label>Correo electrónico:</label>
                   <input
                     type="email"
@@ -162,31 +146,11 @@ const VerifyEmail: React.FC = () => {
                   />
                   <p>
                     <button
-                      type="button"
+                      type="submit"
                       className="btn btn-primary"
-                      onClick={resendVerification}
                       disabled={resending}
                     >
                       {resending ? "Enviando..." : "Reenviar enlace"}
-                    </button>
-                  </p>
-                </>
-              )}
-
-              {status === "idle" && (
-                <>
-                  <p>Ingresá el token de verificación de tu email.</p>
-                  <label>Token de verificación:</label>
-                  <input
-                    type="text"
-                    required
-                    placeholder="Pegá el token de tu email"
-                    value={token}
-                    onChange={(e) => setToken(e.target.value)}
-                  />
-                  <p>
-                    <button type="submit" className="btn btn-primary">
-                      Verificar
                     </button>
                   </p>
                 </>
