@@ -9,6 +9,8 @@ import logger from "../../lib/logger";
 interface RevenueEntry {
   codSucursal: string;
   nombre: string;
+  ingresosTurnos: number;
+  ingresosPedidos: number;
   totalRevenue: number;
 }
 
@@ -47,9 +49,7 @@ const RentabilityByBranch = () => {
         setRevenueData(json?.data ?? json ?? []);
       } catch (error) {
         logger.error(error);
-        toast.error(
-          "No se pudieron cargar los datos de rentabilidad.",
-        );
+        toast.error("No se pudieron cargar los datos de rentabilidad.");
       } finally {
         setLoading(false);
       }
@@ -57,6 +57,21 @@ const RentabilityByBranch = () => {
 
     fetchData();
   }, [month, year]);
+
+  const hasData = revenueData.some(
+    (item) =>
+      item.ingresosTurnos !== 0 ||
+      item.ingresosPedidos !== 0 ||
+      item.totalRevenue !== 0,
+  );
+  const totals = revenueData.reduce(
+    (acc, item) => ({
+      turnos: acc.turnos + (item.ingresosTurnos || 0),
+      pedidos: acc.pedidos + (item.ingresosPedidos || 0),
+      total: acc.total + (item.totalRevenue || 0),
+    }),
+    { turnos: 0, pedidos: 0, total: 0 },
+  );
 
   if (loading)
     return <div className={styles.loadingState}>Cargando datos...</div>;
@@ -94,7 +109,9 @@ const RentabilityByBranch = () => {
           <thead>
             <tr>
               <th className={localStyles.thLeft}>Sucursal</th>
-              <th className={localStyles.thRight}>Ingresos</th>
+              <th className={localStyles.thRight}>Turnos</th>
+              <th className={localStyles.thRight}>Pedidos</th>
+              <th className={localStyles.thRight}>Total</th>
             </tr>
           </thead>
           <tbody>
@@ -102,15 +119,38 @@ const RentabilityByBranch = () => {
               <tr key={item.codSucursal}>
                 <td className={localStyles.tdCell}>{item.nombre}</td>
                 <td className={localStyles.tdRight}>
+                  {formatMoney(item.ingresosTurnos)}
+                </td>
+                <td className={localStyles.tdRight}>
+                  {formatMoney(item.ingresosPedidos)}
+                </td>
+                <td className={localStyles.tdRight}>
                   {formatMoney(item.totalRevenue)}
                 </td>
               </tr>
             ))}
 
-            {revenueData.length === 0 && (
+            {hasData && (
               <tr>
-                <td colSpan={2} className={localStyles.emptyRow}>
-                  No se encontraron turnos con precio para el mes seleccionado.
+                <td className={localStyles.tdCell}>
+                  <strong>Total general</strong>
+                </td>
+                <td className={localStyles.tdRight}>
+                  <strong>{formatMoney(totals.turnos)}</strong>
+                </td>
+                <td className={localStyles.tdRight}>
+                  <strong>{formatMoney(totals.pedidos)}</strong>
+                </td>
+                <td className={localStyles.tdRight}>
+                  <strong>{formatMoney(totals.total)}</strong>
+                </td>
+              </tr>
+            )}
+
+            {!hasData && (
+              <tr>
+                <td colSpan={4} className={localStyles.emptyRow}>
+                  No se encontraron ingresos para el mes seleccionado.
                 </td>
               </tr>
             )}

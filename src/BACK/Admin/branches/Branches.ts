@@ -288,60 +288,93 @@ export const getRevenueByBranch = async (month: number, year: number) => {
     const startOfMonth = new Date(year, month, 1);
     const endOfMonth = new Date(year, month + 1, 0, 23, 59, 59, 999);
 
-    const turnos = await prisma.turno.findMany({
-      where: {
-        estado: "Cobrado",
-        precioTurno: { not: null },
-        fechaTurno: {
-          gte: startOfMonth,
-          lte: endOfMonth,
+    const [sucursales, turnos, pedidos] = await Promise.all([
+      prisma.sucursales.findMany({
+        where: { activo: 1 },
+        select: { codSucursal: true, nombre: true },
+        orderBy: { codSucursal: "asc" },
+      }),
+      prisma.turno.findMany({
+        where: {
+          estado: "Cobrado",
+          precioTurno: { not: null },
+          fechaTurno: {
+            gte: startOfMonth,
+            lte: endOfMonth,
+          },
         },
-      },
-      select: {
-        precioTurno: true,
-        codBarbero: true,
-      },
-    });
+        select: {
+          precioTurno: true,
+          codBarbero: true,
+        },
+      }),
+      prisma.pedido.findMany({
+        where: {
+          estadoPedido: { in: ["Pagado", "Retirado"] },
+          codSucursal: { not: null },
+          fechaPedido: {
+            gte: startOfMonth,
+            lte: endOfMonth,
+          },
+        },
+        select: {
+          codSucursal: true,
+          precioTotalConDesc: true,
+          precioTotalSinDesc: true,
+        },
+      }),
+    ]);
 
     const barberoIds = [...new Set(turnos.map((t) => t.codBarbero))];
-    const barberos = await prisma.usuarios.findMany({
-      where: { codUsuario: { in: barberoIds } },
-      select: { codUsuario: true, codSucursal: true },
-    });
+    const barberos =
+      barberoIds.length > 0
+        ? await prisma.usuarios.findMany({
+            where: { codUsuario: { in: barberoIds } },
+            select: { codUsuario: true, codSucursal: true },
+          })
+        : [];
 
     const barberoToSucursal = new Map(
       barberos.map((b) => [b.codUsuario, b.codSucursal]),
     );
 
-    const sucursalIds = [
-      ...new Set(
-        barberos.map((b) => b.codSucursal).filter(Boolean),
-      ),
-    ] as string[];
-    const sucursales = await prisma.sucursales.findMany({
-      where: { codSucursal: { in: sucursalIds } },
-      select: { codSucursal: true, nombre: true },
-    });
-
-    const revenueMap = new Map<string, number>();
+    const ingresosTurnos = new Map<string, number>();
+    const ingresosPedidos = new Map<string, number>();
     for (const s of sucursales) {
-      revenueMap.set(s.codSucursal, 0);
+      ingresosTurnos.set(s.codSucursal, 0);
+      ingresosPedidos.set(s.codSucursal, 0);
     }
 
     for (const t of turnos) {
       const codSucursal = barberoToSucursal.get(t.codBarbero);
-      if (!codSucursal) continue;
+      if (!codSucursal || !ingresosTurnos.has(codSucursal)) continue;
       const precio = t.precioTurno ? Number(t.precioTurno) : 0;
-      const prev = revenueMap.get(codSucursal) || 0;
-      revenueMap.set(codSucursal, prev + (isNaN(precio) ? 0 : precio));
+      ingresosTurnos.set(
+        codSucursal,
+        (ingresosTurnos.get(codSucursal) || 0) + (isNaN(precio) ? 0 : precio),
+      );
     }
 
-    return Array.from(revenueMap.entries()).map(([codSucursal, total]) => {
-      const sucursal = sucursales.find((s) => s.codSucursal === codSucursal);
-      return {
+    for (const p of pedidos) {
+      const codSucursal = p.codSucursal;
+      if (!codSucursal || !ingresosPedidos.has(codSucursal)) continue;
+      const montoRaw = p.precioTotalConDesc ?? p.precioTotalSinDesc;
+      const monto = Number(montoRaw);
+      ingresosPedidos.set(
         codSucursal,
-        nombre: sucursal?.nombre || codSucursal,
-        totalRevenue: total,
+        (ingresosPedidos.get(codSucursal) || 0) + (isNaN(monto) ? 0 : monto),
+      );
+    }
+
+    return sucursales.map((sucursal) => {
+      const turnosTotal = ingresosTurnos.get(sucursal.codSucursal) || 0;
+      const pedidosTotal = ingresosPedidos.get(sucursal.codSucursal) || 0;
+      return {
+        codSucursal: sucursal.codSucursal,
+        nombre: sucursal.nombre,
+        ingresosTurnos: turnosTotal,
+        ingresosPedidos: pedidosTotal,
+        totalRevenue: turnosTotal + pedidosTotal,
       };
     });
   } catch (error) {
