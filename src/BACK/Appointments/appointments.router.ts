@@ -38,7 +38,9 @@ const branchParamsSchema = z.object({ codSucursal: z.string().min(1) });
 const checkoutBodySchema = z.object({
   codCorte: z.string().min(1),
   precioTurno: z.union([z.string(), z.number()]),
-  metodoPago: z.string().min(1),
+  metodoPago: z.enum(["Efectivo", "Billetera virtual"], {
+    message: "Método de pago inválido",
+  }),
 });
 const updateAppointmentBodySchema = z.object({
   fechaTurno: z.string().min(1),

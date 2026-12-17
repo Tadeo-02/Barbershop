@@ -92,7 +92,14 @@ const CheckoutForm: React.FC<{
   const CheckoutSchema = z.object({
     codCorte: z.string().min(1, "Seleccione un corte"),
     precioTurno: z.number().positive("El precio debe ser mayor a 0"),
-    metodoPago: z.string().min(1, "Seleccione método de pago"),
+    metodoPago: z
+      .string()
+      .min(1, "Seleccione método de pago")
+      .refine(
+        (metodoPago): boolean =>
+          metodoPago === "Efectivo" || metodoPago === "Billetera virtual",
+        "Seleccione un método de pago válido",
+      ),
   });
 
   type CheckoutValues = z.infer<typeof CheckoutSchema>;
@@ -432,9 +439,7 @@ const CheckoutForm: React.FC<{
           >
             <option value="">Seleccione método</option>
             <option value="Efectivo">Efectivo</option>
-            <option value="Tarjeta">Tarjeta</option>
-            <option value="Transferencia">Transferencia</option>
-            <option value="QR">QR</option>
+            <option value="Billetera virtual">Billetera virtual</option>
           </select>
           {formState.errors.metodoPago && (
             <div className={styles.fieldError}>

@@ -194,8 +194,8 @@ const ClientAppointments: React.FC = () => {
             setDateSort(e.target.value as "asc" | "desc")
           }
         >
-          <option value="desc">Más lejanos primero</option>
-          <option value="asc">Próximos primero</option>
+          <option value="desc">Más recientes primero</option>
+          <option value="asc">Más antiguos primero</option>
         </select>
       </div>
       <ul className={barberStyles.appointmentList}>
