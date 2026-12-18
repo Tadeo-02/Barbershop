@@ -21,6 +21,9 @@ interface AvailabilityFormProps {
   resetKey?: number;
   confirmTitle?: string;
   confirmMessage?: string;
+  getConfirmMessage?: (
+    values: AvailabilityFormValues,
+  ) => Promise<string | null>;
   confirmConfirmLabel?: string;
   confirmCancelLabel?: string;
 }
@@ -42,7 +45,8 @@ const AvailabilityForm: React.FC<AvailabilityFormProps> = ({
   idPrefix = "availability",
   resetKey = 0,
   confirmTitle = "Confirmar ausencia",
-  confirmMessage = "Estas seguro de que deseas continuar? Todos los turnos registrados entre esas fechas seran cancelados.",
+  confirmMessage = "¿Confirmás que querés continuar?",
+  getConfirmMessage,
   confirmConfirmLabel = "Continuar",
   confirmCancelLabel = "Cancelar",
 }) => {
@@ -113,13 +117,23 @@ const AvailabilityForm: React.FC<AvailabilityFormProps> = ({
       return;
     }
 
+    const submittedValues = {
+      ...values,
+      motivo: motivoTrimmed,
+    };
+    const resolvedConfirmMessage = getConfirmMessage
+      ? await getConfirmMessage(submittedValues)
+      : confirmMessage;
+
+    if (resolvedConfirmMessage === null) return;
+
     const shouldContinue = await new Promise<boolean>((resolve) => {
       toast(
         (t) => (
           <div className={listStyles.modalContainer}>
             <p className={listStyles.modalTitle}>{confirmTitle}</p>
             <p style={{ margin: "0 0 16px 0", color: "white" }}>
-              {confirmMessage}
+              {resolvedConfirmMessage}
             </p>
             <div className={listStyles.modalButtons}>
               <button
@@ -155,10 +169,7 @@ const AvailabilityForm: React.FC<AvailabilityFormProps> = ({
 
     if (!shouldContinue) return;
 
-    await onSubmit({
-      ...values,
-      motivo: motivoTrimmed,
-    });
+    await onSubmit(submittedValues);
   };
 
   const submitClassNameResolved = submitClassName || styles.submitButton;

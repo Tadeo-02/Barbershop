@@ -9,12 +9,96 @@ import { useAbortController } from "../../../components/shared/useAbortControlle
 import { apiFetch } from "../../../lib/apiFetch.ts";
 import { handleAbortOrConnectionError } from "../../../lib/toastUtils";
 import logger from "../../../lib/logger";
+import {
+  getResponseMessage,
+  readJsonSafely,
+  unwrapArray,
+} from "../../../lib/apiResponse";
+import type { AppointmentFull } from "../../../../types/appointment";
 
 const BarberAvailability: React.FC = () => {
   const { user, isAuthenticated } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const { renew: renewSubmitAbort } = useAbortController();
   const navigate = useNavigate();
+
+  const getConfirmationMessage = async (values: AvailabilityFormValues) => {
+    if (!isAuthenticated || !user?.codUsuario) {
+      toast.error("Debes iniciar sesion como barbero");
+      return null;
+    }
+
+    try {
+      const response = await apiFetch(`/turnos/user/${user.codUsuario}`);
+      const data = await readJsonSafely(response);
+
+      if (!response.ok) {
+        toast.error(
+          getResponseMessage(data, "No se pudieron verificar los turnos") ??
+            "No se pudieron verificar los turnos",
+        );
+        return null;
+      }
+
+      const hasTurnosArray =
+        Array.isArray(data) ||
+        (data !== null &&
+          typeof data === "object" &&
+          "data" in data &&
+          Array.isArray(data.data));
+      if (!hasTurnosArray) {
+        throw new Error("Respuesta inválida al verificar turnos");
+      }
+
+      const fechaDesde = new Date(
+        `${values.desdeFecha}T${values.desdeHora}:00Z`,
+      ).getTime();
+      const fechaHasta = new Date(
+        `${values.hastaFecha}T${values.hastaHora}:00Z`,
+      ).getTime();
+      const turnosProgramados = unwrapArray<AppointmentFull>(data).filter(
+        (turno) => {
+          if (
+            turno.codBarbero !== user.codUsuario ||
+            turno.estado !== "Programado"
+          ) {
+            return false;
+          }
+
+          const datePart = turno.fechaTurno.split("T")[0];
+          const desdeTime = turno.horaDesde.includes("T")
+            ? turno.horaDesde.slice(11, 19)
+            : turno.horaDesde;
+          const hastaTime = turno.horaHasta.includes("T")
+            ? turno.horaHasta.slice(11, 19)
+            : turno.horaHasta;
+          const turnoDesde = new Date(`${datePart}T${desdeTime}Z`).getTime();
+          const turnoHasta = new Date(`${datePart}T${hastaTime}Z`).getTime();
+
+          return (
+            Number.isFinite(turnoDesde) &&
+            Number.isFinite(turnoHasta) &&
+            turnoDesde < fechaHasta &&
+            turnoHasta > fechaDesde
+          );
+        },
+      );
+
+      if (turnosProgramados.length > 0) {
+        return `Hay ${turnosProgramados.length} turno${turnosProgramados.length === 1 ? "" : "s"} Programado${turnosProgramados.length === 1 ? "" : "s"} en el período. Si confirmás, se cancelarán sin penalizar a los clientes.`;
+      }
+
+      return "No hay turnos Programados en el período. ¿Confirmás el registro de la ausencia?";
+    } catch (error: unknown) {
+      if (error instanceof Error) {
+        logger.error("Error verificando turnos de la ausencia:", error.message);
+      } else {
+        logger.error("Error verificando turnos de la ausencia:", error);
+      }
+      toast.error("No se pudieron verificar los turnos. Intentá nuevamente.");
+      return null;
+    }
+  };
 
   const handleCreateSubmit = async (values: AvailabilityFormValues) => {
     if (!isAuthenticated || !user || !user.codUsuario) {
@@ -86,6 +170,7 @@ const BarberAvailability: React.FC = () => {
 
       <AvailabilityForm
         onSubmit={handleCreateSubmit}
+        getConfirmMessage={getConfirmationMessage}
         disabled={isSubmitting}
         confirmTitle="Registrar ausencia"
         confirmConfirmLabel="Registrar"
